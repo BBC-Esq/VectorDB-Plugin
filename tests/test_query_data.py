@@ -88,6 +88,14 @@ def test_query_settings_summary():
     assert query_data.query_settings({})["device"] == "cpu"
 
 
+@pytest.mark.parametrize("model", ["MiniMax-M4", "MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"])
+def test_minimax_backend_routes(model):
+    assert model in query_data.BACKENDS
+    assert query_data.SETTINGS_DIALOG_TAB[model] == 2
+    assert query_data.readiness({}, model, None, [])["action"] == "minimax_key"
+    assert query_data.readiness({"minimax": {"api_key": "k"}}, model, None, []) is None
+
+
 def test_readiness_messages():
     models = [{"name": "Small", "needs_token": False}, {"name": "Gated", "needs_token": True}]
     assert query_data.readiness({}, "ChatGPT", None, models)["action"] == "settings"
