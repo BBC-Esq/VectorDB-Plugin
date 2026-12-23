@@ -13,6 +13,8 @@ class TestMiniMaxConstants:
         assert MINIMAX_BASE_URL == "https://api.minimax.io/v1"
 
     def test_models_list(self):
+        assert "MiniMax-M4" in MINIMAX_MODELS
+        assert "MiniMax-M3" in MINIMAX_MODELS
         assert "MiniMax-M2.7" in MINIMAX_MODELS
         assert "MiniMax-M2.7-highspeed" in MINIMAX_MODELS
 

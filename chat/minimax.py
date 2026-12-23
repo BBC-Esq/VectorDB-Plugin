@@ -6,7 +6,7 @@ from core.utilities import format_citations
 from core.constants import system_message, PROJECT_ROOT
 
 MINIMAX_BASE_URL = "https://api.minimax.io/v1"
-MINIMAX_MODELS = ["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
+MINIMAX_MODELS = ["MiniMax-M3", "MiniMax-M4", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
 _MINIMAX_MIN_TEMP = 0.01
 
 
