@@ -631,7 +631,7 @@ reclaim their space. The 'Query' button switches to the Query Database tab.
 Select the database on the Manage Databases tab and choose 'Add files…' or 'Add folder…'. Folder selection includes only top-level files by default and asks before including supported files in subdirectories. The program confirms the number of
 supported files before starting. It processes them using that database's embedding model and chunk settings, leaves the original
 files untouched, and lists files it skipped. While files are being added, click 'Cancel' to stop the operation. A file with the same content and source path already in the database is skipped.
-Added documents can be found by searches immediately. 'Rebuild index' later folds their chunks into the main index and clears the pending index change count. The backup remains out of date until you update it separately.
+Scanned PDF pages are not read with OCR here, so make a searchable copy with the OCR tool on the Tools tab first and add that copy. Added documents can be found by searches immediately. 'Rebuild index' later folds their chunks into the main index and clears the pending index change count. The backup remains out of date until you update it separately.
 
 ### How do I delete, back up or restore a database on the Manage Databases tab?
 Select the database and click 'Delete…'. The tab asks you to confirm and says exactly what will be removed: the database and its
@@ -663,10 +663,12 @@ overlap, precision, device and pipeline) with a link to the Settings Tab, so adj
 Database button stays disabled with a short explanation until everything is ready.  To add audio transcriptions to the database
 you must first transcribe audio files individually, which can only be done within the Tools Tab.  To input descriptions of images
 into the vector database choose an appropriate vision model in the Settings Tab; any images you add are then processed by that
-vision model when you create the database.
+vision model when you create the database.  Scanned PDFs can be added as they are: the program finds the pages that need OCR and asks
+before reading them.
 
 ### What does the Create Database tab show while a database is being created?
-While a database is being created, the file list is locked and the tab shows each stage of the build: reading the files,
+While a database is being created, the file list is locked and the tab shows each stage of the build: reading scanned pages with
+OCR (only if you approved it), reading the files,
 describing images and adding transcripts, splitting the text into chunks, tokenizing the chunks, embedding the chunks, and saving
 the database.  A
 progress bar counts the embedding batches, a timer shows how long the build has been running, and the 'Show log' link opens the
@@ -694,14 +696,42 @@ how the database appears in the Query Database tab's dropdown menu and in the Ma
 something descriptive, such as 'tax_records_2024' or 'project-notes.'
 
 ### What is the PDF OCR check when creating a database?
-If the files you add include PDFs, a switch in the Create Database tab offers to check the PDFs for missing text first, meaning
-whether any of them need OCR (optical character recognition); it is on by default. This matters because a PDF that is really just
-scanned images has no extractable text layer, and embedding it would add nothing useful to the database. With the switch on, the
-program inspects the pages of your PDFs when you click 'Create Database' and shows how many it has checked. If any PDF appears to
-need OCR, it lists those files and stops before creating the database; you can open the full list, remove those PDFs from the file
-list with one click, or run the OCR tool in the Tools Tab on them and add the resulting '_OCR' PDFs instead. The check does not
-perform OCR itself. For a large number of PDFs this check can be time-consuming, but it is strongly recommended because it prevents
-image-only PDFs from being silently added with no searchable text.
+When the files you add include PDFs, a switch on the Create Database tab offers to check them for pages that need OCR (optical
+character recognition). It is on by default and strongly recommended, because a scanned page is only a picture: without OCR its
+words never reach the database. When you click 'Create Database,' the program checks the pages of your PDFs and shows how many it
+has checked. If nothing needs attention, the build simply starts. Otherwise it pauses and lists the PDFs with pages that need
+OCR, with the number of pages in each, along with any PDFs that are password protected or cannot be opened. You then decide:
+click 'Read them with OCR and create the database' to continue, 'Open the full list' to see every file, or 'Remove them from the
+list' to leave those files out. If the only problem is PDFs that cannot be read, the first button says 'Create the database
+without them.' Nothing is created until you choose. If you turn the switch off, no OCR is done and scanned pages add nothing to
+the database.
+
+### How are scanned PDFs added to a vector database?
+Add the scanned PDF on the Create Database tab like any other file and leave the PDF check switched on; you do not need to run
+OCR on it first. After you approve OCR, the program reads only the pages that need it, before the rest of the build, and shows
+how many pages it has read. A PDF that mixes typed and scanned pages keeps the text of its typed pages. The text goes into the
+database under your original PDF and its original page numbers, so the sources shown with an answer open the file you added. Your
+PDF is not changed and no extra copy of it is made. OCR runs separately and finishes, freeing its memory, before the embedding
+model loads. The results are kept in the program's 'Cache' folder, so if you use the same unchanged PDF again with the same
+settings its pages do not have to be read again. OCR can make mistakes on faint, blurry or handwritten pages, so check the
+original page when accuracy matters.
+
+### Which OCR engine and PDF page check should I choose?
+Both are in the database creation settings on the Settings tab. 'PDF page check' controls how the program finds pages that need
+OCR. 'Thorough,' the default, looks at each page as a picture and flags any page showing text that the PDF does not hold, such as
+a scan with a typed stamp or a typed page with a photo of text. 'Quick' only inspects the text and images stored in the PDF,
+which is much faster but can miss those pages. 'OCR engine' controls what reads the pages. RapidOCR, the default, runs on the
+CPU, handles scans, photos and rotated pages well, and never invents text. Tesseract also runs on the CPU and is an alternative
+for clean typed scans. LightOnOCR is the most accurate, but it can occasionally leave out text or write text that is not on the
+page. It is offered only with an NVIDIA GPU, needs at least 6 GB of GPU memory, and downloads a 1.7 GB model the first time; on a
+smaller GPU, RapidOCR reads the pages instead. These settings apply to the Create Database tab, not to the OCR tool on the Tools
+tab.
+
+### What happens to password-protected or damaged PDFs?
+The PDF check on the Create Database tab lists any PDF that is password protected or cannot be opened, with the reason. The
+program cannot read those files, so they are left out of the database if you continue. To include a password-protected PDF, save
+a copy without the password in your PDF program and add that copy instead. A damaged PDF may work if you open it in a PDF program
+and save it again, or if you download it again.
 
 ### How do I select files or a whole folder when creating a database?
 In the Create Database Tab, click 'Add Files' to choose individual files (you can multi-select any number of supported files) or
@@ -913,25 +943,24 @@ cancel between models. A comparison file with each model's description, length a
 results" link reopens it. This helps you balance quality versus speed when selecting a vision model.
 
 ### What is Optical Character Recognition?
-Optical character recognition (aka OCR) refers to whether a .pdf file has a text layer embedded within it representing the actual text
-in the document.  The exact structure of the .pdf file format in general is beyond the scope of this tutorial, but generally a .pdf
-will have a "glyph" layer that contains the visual representations of text as we commonly understand them being in different "fonts" or
-other representations and styles.  The "text layer" refers to a text representation of these common glyphs that a .pdf may or may not
-have, which is unseen but which is ultimately extracted when text is extracted from a .pdf document.  If a .pdf does not have this text
-layer then text cannot be extracted from a .pdf unless OCR has been done on it, which you can do with this program.  To do so, go to
-the Tool Tab, select a .pdf, and perform OCR.  You can Ask Jeeves for more details regarding this if need be.
+Optical character recognition (OCR) turns a picture of text into text that a computer can search. Many PDFs already hold their
+text, for example those saved from a word processor, and the program reads it directly. A scanned or photographed page holds only
+an image, so there is no text to put into a database until OCR reads it. This program does that for you: when you create a
+database, it finds the PDF pages that need OCR, asks for your approval, and reads them as part of the build. The Tools tab also
+has a separate OCR tool that makes a searchable copy of a scanned PDF.
 
-### How can I extract text from scanned PDFs with OCR?
-The OCR tool, found in the Tools tab, turns scanned, image-only PDFs into searchable PDFs. To use it:
-(1) Go to the "Optical Character Recognition" section in the Tools tab.
-(2) Choose an OCR engine with the Engine switch. RapidOCR is selected by default; Tesseract is also available.
-(3) Click the "Choose a PDF" box to select your scanned PDF (the tool accepts PDF files only); its page count appears next to it.
-(4) Click "Run OCR" to start extracting text. A progress bar shows how many pages are done.
-When processing is complete, the tool saves a new PDF with an "_OCR" suffix in the same folder as the original. It looks the same
-as the original but has an invisible, searchable text layer, and the "Open PDF" link in the completion message opens it. Add that "_OCR" PDF to
-your vector database using the Create Database tab. RapidOCR also reports quality notes when it finishes, such as low-confidence
-pages worth reviewing, pages with visible content but no text, and pages it rotated to read. OCR accuracy depends on the clarity
-and quality of the scan, so review the results carefully when accuracy is critical.
+### How can I make a searchable copy of a scanned PDF?
+The OCR tool on the Tools tab makes a searchable copy of a scanned PDF. You do not need it to create a database, because the
+Create Database tab reads scanned pages itself. It is useful when you want a searchable PDF, or before adding a scanned PDF to an
+existing database on the Manage Databases tab, which does not run OCR.
+(1) Go to the 'Optical Character Recognition' section of the Tools tab.
+(2) Choose RapidOCR (the default) or Tesseract with the Engine switch.
+(3) Click 'Choose a PDF' and select your scanned PDF; its page count appears next to it.
+(4) Click 'Run OCR.' A progress bar shows how many pages are done.
+The tool saves a new PDF with an '_OCR' suffix in the same folder as the original. It looks the same but has an invisible,
+searchable text layer, and the 'Open PDF' link in the completion message opens it. RapidOCR also reports quality notes, such as
+low-confidence pages worth reviewing, pages with visible content but no text, and pages it rotated to read. Accuracy depends on
+the quality of the scan, so review the results when accuracy is critical.
 
 ### What do the Database Backup and Compare GPUs sections of the Tools tab do?
 The bottom of the Tools tab has two small sections. Database Backup: click 'Back Up' to copy the entire Vector_DB folder to a
