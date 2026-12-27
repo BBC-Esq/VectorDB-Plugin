@@ -1,3 +1,4 @@
+import datetime
 import struct
 
 import pytest
@@ -7,7 +8,12 @@ from db.document_processor import _load_msg
 UNICODE_FLAG = 0x40000
 
 
-def write_msg(path, strings=None, binaries=None, numbers=None, encoding=None, codepage=None):
+def filetime(text):
+    moment = datetime.datetime.fromisoformat(text)
+    return int((moment - datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)).total_seconds()) * 10**7
+
+
+def write_msg(path, strings=None, binaries=None, numbers=None, encoding=None, codepage=None, sent=None, folders=None):
     from extract_msg.ole_writer import OleWriter
 
     writer = OleWriter()
@@ -23,7 +29,15 @@ def write_msg(path, strings=None, binaries=None, numbers=None, encoding=None, co
     for tag, data in (binaries or {}).items():
         writer.addEntry(f"__substg1.0_{tag:04X}0102", data)
         entries += struct.pack("<IIII", (tag << 16) | 0x0102, 6, len(data), 0)
+    if sent:
+        entries += struct.pack("<IIQ", 0x00390040, 6, filetime(sent))
     writer.addEntry("__properties_version1.0", b"\0" * 32 + entries)
+    for folder, (texts, values) in (folders or {}).items():
+        writer.addEntry(folder, storage=True)
+        for tag, text in texts.items():
+            writer.addEntry(f"{folder}/__substg1.0_{tag:04X}001F", text.encode("utf-16-le"))
+        properties = b"".join(struct.pack("<III4x", tag, 6, value) for tag, value in values.items())
+        writer.addEntry(f"{folder}/__properties_version1.0", b"\0" * 8 + properties)
     writer.addEntry("__nameid_version1.0", storage=True)
     for stream in ("00020102", "00030102", "00040102"):
         writer.addEntry(f"__nameid_version1.0/__substg1.0_{stream}", b"")
@@ -90,3 +104,36 @@ def test_a_damaged_rich_text_body_keeps_the_subject(tmp_path):
 
 def test_a_message_with_only_a_subject(tmp_path):
     assert _load_msg(write_msg(tmp_path / "m.msg", SUBJECT)) == "Subject: Lantern room – café"
+
+
+def recipient(number, name, address, kind):
+    return f"__recip_version1.0_#{number:08X}", ({0x3001: name, 0x3003: address}, {0x0C150003: kind})
+
+
+def attachment(number, name, content_id="", hidden=0):
+    texts = {0x3707: name, **({0x3712: content_id} if content_id else {})}
+    return f"__attach_version1.0_#{number:08X}", (texts, {0x7FFE000B: hidden})
+
+
+def test_the_header_fields_come_from_the_internet_headers(tmp_path):
+    headers = ('From: "Doe, Pat" <pat@example.com>\r\nTo: "Roe, Lee" <lee@example.org>, sam@example.net\r\n'
+               "Date: Tue, 01 Dec 2026 10:15:00 -0500\r\nSubject: ignored\r\n\r\n")
+    path = write_msg(tmp_path / "m.msg", {**SUBJECT, 0x007D: headers, 0x1000: "Body."})
+    assert _load_msg(path) == (
+        'From: "Doe, Pat" <pat@example.com>\nTo: "Roe, Lee" <lee@example.org>, sam@example.net\n'
+        "Date: Tuesday, December 1, 2026 10:15 AM (UTC-05:00)\nSubject: Lantern room – café\nBody.")
+
+
+def test_a_sent_email_without_internet_headers_keeps_its_fields(tmp_path):
+    folders = dict([recipient(0, "Lee Roe", "lee@example.org", 1), recipient(1, "Ada", "/O=EXCHANGELABS/CN=ADA", 2)])
+    strings = {**SUBJECT, 0x0C1A: "Pat Doe", 0x0C1F: "/O=EXCHANGELABS/OU=X/CN=PAT", 0x1000: "Body."}
+    text = _load_msg(write_msg(tmp_path / "m.msg", strings, sent="2026-12-15T17:00:00+00:00", folders=folders))
+    assert text.startswith("From: Pat Doe\nTo: Lee Roe <lee@example.org>\nCc: Ada\nDate: Tuesday, December 15, 2026 ")
+    assert text.endswith("\nSubject: Lantern room – café\nBody.") and "EXCHANGELABS" not in text
+
+
+def test_attachments_are_listed_without_the_images_in_the_body(tmp_path):
+    folders = dict([attachment(0, "Lease – final.pdf"), attachment(1, "logo.png", "logo@x"),
+                    attachment(2, "hidden.bin", hidden=1), attachment(3, "lamp.jpg", "photo@x")])
+    path = write_msg(tmp_path / "m.msg", SUBJECT, {0x1013: b'<p>Hi</p><img src="cid:logo@x">'}, folders=folders)
+    assert "\nAttachments: Lease – final.pdf; lamp.jpg\n" in _load_msg(path)

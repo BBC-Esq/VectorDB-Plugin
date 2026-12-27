@@ -240,6 +240,80 @@ def _load_html(file_path: Path) -> Optional[str]:
     return text if text and text.strip() else None
 
 
+_EXCHANGE_ADDRESS = re.compile(r"\s*<?/O=[^<>;,]*>?", re.IGNORECASE)
+
+
+def _email_header(sender, to, cc, date, subject, attachments) -> str:
+    if isinstance(date, datetime.datetime):
+        text = f"{date:%A, %B} {date.day}, {date.year} {date.hour % 12 or 12}{date::%M %p}"
+        date = f"{text} ({date.tzname()})" if date.tzinfo else text
+    sender, to, cc = (_EXCHANGE_ADDRESS.sub("", str(value or "")) for value in (sender, to, cc))
+    fields = (("From", sender), ("To", to), ("Cc", cc), ("Date", date), ("Subject", subject),
+              ("Attachments", "; ".join(attachments)))
+    lines = []
+    for name, value in fields:
+        value = " ".join(str(value or "").split())
+        if value:
+            lines.append(f"{name}: {value}")
+    return "\n".join(lines)
+
+
+def _is_embedded_image(content_id, html) -> bool:
+    content_id = (content_id or "").strip().strip("<>").lower()
+    return bool(content_id) and f"cid:{content_id}" in html
+
+
+def _eml_field(msg, name) -> str:
+    try:
+        return str(msg.get(name) or "")
+    except Exception:
+        return next((str(value) for key, value in msg.raw_items() if key.lower() == name.lower()), "")
+
+
+def _eml_date(msg):
+    from email.utils import parsedate_to_datetime
+
+    value = _eml_field(msg, "Date")
+    try:
+        return parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return value
+
+
+def _eml_leaf_parts(part):
+    if part.is_multipart() and part.get_content_maintype() != "message":
+        for child in part.iter_parts():
+            yield from _eml_leaf_parts(child)
+    else:
+        yield part
+
+
+def _eml_attachments(msg) -> list:
+    from urllib.parse import unquote
+
+    parts = list(_eml_leaf_parts(msg))
+    html = unquote("".join(_eml_part_text(part) for part in parts if part.get_content_type() == "text/html")).lower()
+    names = []
+    for part in parts:
+        name = part.get_filename()
+        if not name and part.get_content_type() == "message/rfc822":
+            inner = part.get_payload()
+            name = _eml_field(inner[0], "Subject") if isinstance(inner, list) and inner else ""
+        if name and not _is_embedded_image(_eml_field(part, "Content-ID"), html):
+            names.append(name)
+    return names
+
+
+def _eml_header(msg) -> str:
+    try:
+        attachments = _eml_attachments(msg)
+    except Exception as e:
+        logger.warning(f"Could not list an email's attachments: {type(e).__name__}: {e}")
+        attachments = []
+    return _email_header(_eml_field(msg, "From"), _eml_field(msg, "To"), _eml_field(msg, "Cc"), _eml_date(msg),
+                         _eml_field(msg, "Subject"), attachments)
+
+
 def _eml_part_text(part) -> str:
     data = part.get_payload(decode=True)
     if not isinstance(data, bytes):
@@ -261,6 +335,10 @@ def _collect_eml_text(part, parts):
     if part.get_content_maintype() == "message":
         payload = part.get_payload()
         for inner in payload if isinstance(payload, list) else []:
+            if part.get_content_type() == "message/rfc822":
+                header = _eml_header(inner)
+                if header:
+                    parts.append(header)
             _collect_eml_text(inner, parts)
         return
     if part.is_multipart():
@@ -294,11 +372,8 @@ def _load_eml(file_path: Path) -> Optional[str]:
     with open(file_path, "rb") as f:
         msg = email.message_from_binary_file(f, policy=policy.default)
 
-    parts = []
-    subject = msg.get("Subject", "")
-    if subject:
-        parts.append(f"Subject: {subject}")
-
+    header = _eml_header(msg)
+    parts = [header] if header else []
     _collect_eml_text(msg, parts)
 
     return "\n".join(parts) if parts else None
@@ -325,6 +400,76 @@ def _msg_string(msg, prop, folder=None) -> str:
     except Exception:
         pass
     return _decode_text(data, declared, translate_newlines=False).rstrip("\x00")
+
+
+def _msg_number(msg, tag, folder) -> int:
+    data = msg.getStream([folder, "__properties_version1.0"]) or b""
+    for start in range(8, len(data) - 15, 16):
+        if int.from_bytes(data[start:start + 4], "little") == tag:
+            return int.from_bytes(data[start + 8:start + 12], "little")
+    return 0
+
+
+def _msg_folders(msg, prefix) -> list:
+    return sorted({entry[0] for entry in msg.listDir(streams=True, storages=False) if entry[0].startswith(prefix)})
+
+
+def _msg_address(name, *addresses) -> str:
+    address = next((a for a in addresses if "@" in a), "")
+    if name and address and name.lower() != address.lower():
+        return f"{name} <{address}>"
+    return address or name
+
+
+def _msg_recipients(msg, kind) -> str:
+    found = []
+    for folder in _msg_folders(msg, "__recip_version1.0_"):
+        if _msg_number(msg, 0x0C150003, folder) & 0xF == kind:
+            found.append(_msg_address(*(_msg_string(msg, prop, folder) for prop in ("3001", "39FE", "3003"))))
+    return "; ".join(filter(None, found))
+
+
+def _msg_attachments(msg) -> list:
+    from urllib.parse import unquote
+
+    html = unquote(_msg_html(msg)).lower()
+    names = []
+    for folder in _msg_folders(msg, "__attach_version1.0_"):
+        name = next(filter(None, (_msg_string(msg, prop, folder) for prop in ("3707", "3704", "3001"))), "")
+        hidden = _msg_number(msg, 0x7FFE000B, folder) & 1
+        if name and not hidden and not _is_embedded_image(_msg_string(msg, "3712", folder), html):
+            names.append(name)
+    return names
+
+
+def _msg_date(msg):
+    for prop in ("00390040", "0E060040"):
+        value = msg.getPropertyVal(prop)
+        if isinstance(value, datetime.datetime):
+            return value
+    return ""
+
+
+def _msg_header(msg) -> str:
+    from email import message_from_string, policy
+
+    def attempt(read, *args):
+        try:
+            return read(*args)
+        except Exception as e:
+            logger.warning(f"Could not read part of an Outlook message header: {type(e).__name__}: {e}")
+            return ""
+
+    internet = message_from_string(_msg_string(msg, "007D"), policy=policy.default)
+    sender = _msg_address(*(attempt(_msg_string, msg, prop) for prop in ("0C1A", "5D01", "0C1F")))
+    return _email_header(
+        _eml_field(internet, "From") or sender,
+        _eml_field(internet, "To") or attempt(_msg_recipients, msg, 1),
+        _eml_field(internet, "Cc") or attempt(_msg_recipients, msg, 2),
+        _eml_date(internet) or attempt(_msg_date, msg),
+        _msg_string(msg, "0037"),
+        attempt(_msg_attachments, msg) or [],
+    )
 
 
 def _msg_html(msg) -> str:
@@ -362,9 +507,9 @@ def _load_msg(file_path: Path) -> Optional[str]:
 
     parts = []
     with extract_msg.Message(str(file_path), delayAttachments=True) as msg:
-        subject = _msg_string(msg, "0037")
-        if subject:
-            parts.append(f"Subject: {subject}")
+        header = _msg_header(msg)
+        if header:
+            parts.append(header)
         try:
             body = _msg_body(msg)
         except Exception as e:

@@ -118,6 +118,51 @@ class TestEmailLoader:
         text = self._load(tmp_path, raw)
         assert "Plain version." in text and "HTML version." not in text
 
+    def test_the_header_fields_and_attachment_names_start_the_text(self, tmp_path):
+        from email.message import EmailMessage
+
+        message = EmailMessage()
+        message["From"] = "José Doe <jose@example.com>"
+        message["To"] = '"Roe, Lee" <lee@example.org>, sam@example.net'
+        message["Cc"] = "Ada <ada@example.com>"
+        message["Date"] = "Tue, 01 Dec 2026 14:05:00 -0500"
+        message["Subject"] = "Lamp – invoice"
+        message.set_content("See attached.")
+        message.add_attachment(b"%PDF", maintype="application", subtype="pdf", filename="Résumé.pdf")
+        message.add_attachment(b"PK", maintype="application", subtype="zip", filename="photos.zip")
+        assert self._load(tmp_path, message.as_bytes()) == (
+            'From: José Doe <jose@example.com>\nTo: "Roe, Lee" <lee@example.org>, sam@example.net\n'
+            "Cc: Ada <ada@example.com>\nDate: Tuesday, December 1, 2026 2:05 PM (UTC-05:00)\n"
+            "Subject: Lamp – invoice\nAttachments: Résumé.pdf; photos.zip\nSee attached.\n")
+
+    def test_a_logo_in_the_body_is_not_listed_but_a_photo_is(self, tmp_path):
+        from email.message import EmailMessage
+
+        message = EmailMessage()
+        message.set_content('<p>Hi</p><img src="cid:logo%40x">', subtype="html")
+        message.add_related(b"P", "image", "png", cid="<logo@x>", filename="logo.png", disposition="inline")
+        message.add_attachment(b"P", maintype="image", subtype="jpeg", cid="<photo@x>", filename="lamp.jpg",
+                               disposition="inline")
+        assert self._load(tmp_path, message.as_bytes()).startswith("Attachments: lamp.jpg\n")
+
+    def test_an_attached_email_keeps_its_own_header(self, tmp_path):
+        from email.message import EmailMessage
+
+        inner, outer = EmailMessage(), EmailMessage()
+        inner["From"], inner["Subject"] = "Sam <sam@example.net>", "Lens order"
+        inner.set_content("Two lenses.")
+        outer["From"], outer["Subject"] = "Ada <ada@example.com>", "Forwarding"
+        outer.set_content("See below.")
+        outer.add_attachment(inner)
+        text = self._load(tmp_path, outer.as_bytes())
+        assert text.startswith("From: Ada <ada@example.com>\nSubject: Forwarding\nAttachments: Lens order\nSee below.")
+        assert "From: Sam <sam@example.net>\nSubject: Lens order\nTwo lenses." in text
+
+    def test_malformed_header_fields_do_not_lose_the_email(self, tmp_path):
+        raw = b"From: <<broken@@>,;\r\nTo: \r\nDate: sometime soon\r\nSubject: Log\r\n\r\nBody text.\r\n"
+        text = self._load(tmp_path, raw)
+        assert "Date: sometime soon\nSubject: Log\nBody text." in text and "To:" not in text
+
     @pytest.mark.parametrize("encoding", ["utf-8", "cp1252"])
     def test_accented_letters_survive_a_missing_charset(self, tmp_path, encoding):
         body = "Señor Núñez ordered crème brûlée at the café."
