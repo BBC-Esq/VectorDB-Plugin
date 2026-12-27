@@ -158,6 +158,15 @@ class TestEmailLoader:
         assert text.startswith("From: Ada <ada@example.com>\nSubject: Forwarding\nAttachments: Lens order\nSee below.")
         assert "From: Sam <sam@example.net>\nSubject: Lens order\nTwo lenses." in text
 
+    def test_html_keeps_the_lines_of_lists_and_tables(self, tmp_path):
+        html = ("<html><head><title>T</title><style>p{color:red}</style></head><body><!-- note --><p>Hello\n there "
+                "<b>bold</b>er,&nbsp;friend.</p><ul><li><p>One</p></li><li>Two</li></ul><table><tr><td><p>Rent</p></td>"
+                "<td><div><p>$1,200</p></div></td></tr><tr><td>Water</td><td>Paid <p>$40</p></td></tr></table>"
+                "<table><tr><td><p>First</p><p>Second<br>Third</p></td></tr></table></body></html>")
+        raw = b"Subject: Rent\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html.encode()
+        assert self._load(tmp_path, raw) == (
+            "Subject: Rent\nHello there bolder, friend.\nOne\nTwo\nRent $1,200\nWater Paid $40\nFirst\nSecond\nThird")
+
     def test_malformed_header_fields_do_not_lose_the_email(self, tmp_path):
         raw = b"From: <<broken@@>,;\r\nTo: \r\nDate: sometime soon\r\nSubject: Log\r\n\r\nBody text.\r\n"
         text = self._load(tmp_path, raw)

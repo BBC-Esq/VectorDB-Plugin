@@ -240,6 +240,55 @@ def _load_html(file_path: Path) -> Optional[str]:
     return text if text and text.strip() else None
 
 
+_HTML_BLOCKS = {"p", "div", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "table", "ul", "ol", "dl",
+                "dt", "dd", "pre", "hr", "section", "article", "header", "footer", "center"}
+_HTML_SKIPPED = {"head", "script", "style", "title"}
+
+
+def _one_line_cell(cell) -> bool:
+    breaks, outer = 0, set()
+    for tag in cell.find_all(True):
+        if tag.name == "br":
+            return False
+        if tag.name in _HTML_BLOCKS:
+            breaks += 1
+            parent = tag.parent
+            while parent is not cell and parent.name not in _HTML_BLOCKS:
+                parent = parent.parent
+            outer.add(id(parent))
+    outer.discard(id(cell))
+    return breaks - len(outer) == 1
+
+
+def _email_html_text(markup: str) -> str:
+    from bs4 import NavigableString, Tag
+
+    pieces = []
+    stack = [(BeautifulSoup(markup, "lxml"), False, False)]
+    while stack:
+        node, in_pre, one_line = stack.pop()
+        if isinstance(node, str) and not isinstance(node, NavigableString):
+            pieces.append(node)
+        elif isinstance(node, Tag):
+            if node.name in _HTML_SKIPPED:
+                continue
+            if node.name in ("td", "th"):
+                one_line = _one_line_cell(node)
+                edge = " "
+            else:
+                breaks = node.name in _HTML_BLOCKS or node.name == "br"
+                edge = (" " if one_line else "\n") if breaks else ""
+            if edge:
+                pieces.append(edge)
+                stack.append((edge, False, False))
+            in_pre = in_pre or node.name == "pre"
+            stack.extend((child, in_pre, one_line) for child in reversed(node.contents))
+        elif type(node) is NavigableString:
+            pieces.append(str(node) if in_pre else re.sub(r"\s+", " ", node))
+    lines = [" ".join(line.split()) for line in "".join(pieces).split("\n")]
+    return "\n".join(line for line in lines if line)
+
+
 _EXCHANGE_ADDRESS = re.compile(r"\s*<?/O=[^<>;,]*>?", re.IGNORECASE)
 
 
@@ -360,7 +409,7 @@ def _collect_eml_text(part, parts):
         return
     text = _eml_part_text(part)
     if content_type == "text/html":
-        text = BeautifulSoup(text, "lxml").get_text(separator=" ")
+        text = _email_html_text(text)
     if text.strip():
         parts.append(text)
 
@@ -491,8 +540,8 @@ def _msg_body(msg) -> str:
         return text
     html = _msg_html(msg)
     if html.strip():
-        text = BeautifulSoup(html, "lxml").get_text(separator=" ")
-        if text.strip():
+        text = _email_html_text(html)
+        if text:
             return text
     data = msg.getStream("__substg1.0_10090102")
     if data:
