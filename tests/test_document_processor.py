@@ -124,6 +124,13 @@ class TestEmailLoader:
         raw = b"Subject: Menu\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" + body.encode(encoding)
         assert body in self._load(tmp_path, raw)
 
+    @pytest.mark.parametrize("charset", ["iso-8859-1", "us-ascii", "utf-8", "no-such-charset"])
+    def test_windows_punctuation_survives_a_wrong_charset(self, tmp_path, charset):
+        body = "The keeper’s log – “café”"
+        raw = (f"Subject: Log\r\nContent-Type: text/plain; charset={charset}\r\n"
+               "Content-Transfer-Encoding: 8bit\r\n\r\n").encode() + body.encode("cp1252")
+        assert body in self._load(tmp_path, raw)
+
 
 class TestTextLoaders:
 

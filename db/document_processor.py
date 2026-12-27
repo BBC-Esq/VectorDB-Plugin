@@ -248,12 +248,13 @@ def _eml_part_text(part) -> str:
         except Exception:
             return ""
         return content if isinstance(content, str) else ""
-    for enc in filter(None, (part.get_content_charset(), "utf-8", "cp1252")):
-        try:
-            return data.decode(enc)
-        except (LookupError, UnicodeDecodeError):
-            continue
-    return data.decode("latin-1", errors="replace")
+    charset = part.get_content_charset()
+    try:
+        if charset and codecs.lookup(charset).name not in ("iso8859-1", "ascii"):
+            return data.decode(charset)
+    except (LookupError, UnicodeDecodeError):
+        pass
+    return _decode_text(data, charset, translate_newlines=False)
 
 
 def _collect_eml_text(part, parts):
@@ -303,16 +304,74 @@ def _load_eml(file_path: Path) -> Optional[str]:
     return "\n".join(parts) if parts else None
 
 
+def _msg_string(msg, prop, folder=None) -> str:
+    def stream(kind):
+        name = f"__substg1.0_{prop}{kind}"
+        return msg.getStream([folder, name] if folder else name)
+
+    data = stream("001F")
+    if data:
+        try:
+            return data.decode("utf-16-le").rstrip("\x00")
+        except UnicodeDecodeError:
+            return _decode_text(data, translate_newlines=False).rstrip("\x00")
+    data = stream("001E")
+    if not data:
+        return ""
+    declared = None
+    try:
+        if msg.getPropertyVal("3FFD0003"):
+            declared = msg.stringEncoding
+    except Exception:
+        pass
+    return _decode_text(data, declared, translate_newlines=False).rstrip("\x00")
+
+
+def _msg_html(msg) -> str:
+    from bs4.dammit import EncodingDetector
+
+    data = msg.getStream("__substg1.0_10130102")
+    if not data:
+        return _msg_string(msg, "1013")
+    declared = EncodingDetector.find_declared_encoding(data, is_html=True)
+    if not declared:
+        codepage = msg.getPropertyVal("3FDE0003")
+        declared = f"cp{codepage}" if codepage else None
+    return _decode_text(data, declared)
+
+
+def _msg_body(msg) -> str:
+    text = _msg_string(msg, "1000")
+    if text.strip():
+        return text
+    html = _msg_html(msg)
+    if html.strip():
+        text = BeautifulSoup(html, "lxml").get_text(separator=" ")
+        if text.strip():
+            return text
+    data = msg.getStream("__substg1.0_10090102")
+    if data:
+        import compressed_rtf
+
+        return _rtf_text(_decode_text(compressed_rtf.decompress(data)))
+    return ""
+
+
 def _load_msg(file_path: Path) -> Optional[str]:
     import extract_msg
 
-    msg = extract_msg.Message(str(file_path))
     parts = []
-    if msg.subject:
-        parts.append(f"Subject: {msg.subject}")
-    if msg.body:
-        parts.append(msg.body)
-    msg.close()
+    with extract_msg.Message(str(file_path), delayAttachments=True) as msg:
+        subject = _msg_string(msg, "0037")
+        if subject:
+            parts.append(f"Subject: {subject}")
+        try:
+            body = _msg_body(msg)
+        except Exception as e:
+            logger.error(f"Could not read the body of {Path(file_path).name}: {type(e).__name__}: {e}")
+            body = ""
+        if body.strip():
+            parts.append(body)
     return "\n".join(parts) if parts else None
 
 
@@ -392,20 +451,24 @@ def _split_rtf_footnotes(rtf: str):
     return "".join(body), notes
 
 
-def _load_rtf(file_path: Path) -> Optional[str]:
+def _rtf_text(rtf_content: str) -> str:
     from striprtf.striprtf import rtf_to_text
 
+    body, notes = _split_rtf_footnotes(rtf_content)
+    text = rtf_to_text(body)
+    note_texts = [t.strip() for t in (rtf_to_text("{\\rtf1 " + n + "}") for n in notes) if t.strip()]
+    if note_texts:
+        text = text.rstrip() + "\n\nFootnotes:\n" + "\n".join(note_texts)
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def _load_rtf(file_path: Path) -> Optional[str]:
     encodings = ["utf-8", "utf-8-sig", "cp1252", "latin-1"]
     for enc in encodings:
         try:
             with open(file_path, "r", encoding=enc) as f:
                 rtf_content = f.read()
-            body, notes = _split_rtf_footnotes(rtf_content)
-            text = rtf_to_text(body)
-            note_texts = [t.strip() for t in (rtf_to_text("{\\rtf1 " + n + "}") for n in notes) if t.strip()]
-            if note_texts:
-                text = text.rstrip() + "\n\nFootnotes:\n" + "\n".join(note_texts)
-            text = text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+            text = _rtf_text(rtf_content)
             return text if text and text.strip() else None
         except UnicodeDecodeError:
             continue
