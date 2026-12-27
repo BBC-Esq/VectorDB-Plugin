@@ -188,6 +188,27 @@ class TestEmailLoader:
 
 class TestTextLoaders:
 
+    def _html(self, tmp_path, body, head=""):
+        from db.document_processor import _load_html
+
+        path = tmp_path / "page.html"
+        path.write_text(f"<html><head>{head}</head><body>{body}</body></html>", encoding="utf-8")
+        return _load_html(path)
+
+    def test_an_html_file_keeps_its_title_and_lines(self, tmp_path):
+        body = ("<nav><a>Home</a><a>About</a></nav><main><h1>Lamps</h1><p>A <b>bold</b>er lamp,<br>lit nightly.</p>"
+                "<ul><li>Oil</li><li>Wick</li></ul><table><tr><th>Part</th><th>Price</th></tr>"
+                "<tr><td>Lens</td><td>$40</td></tr></table></main>")
+        assert self._html(tmp_path, body, "<title>Lamp\n guide</title><style>p{}</style>") == (
+            "Lamp guide\nHome About\nLamps\nA bolder lamp,\nlit nightly.\nOil\nWick\nPart Price\nLens $40")
+
+    def test_highlighted_code_in_an_html_file_is_not_spaced_out(self, tmp_path):
+        code = "<pre><span>log</span><span>.</span><span>info</span><span>(</span>x<span>)</span>\n<span>done</span></pre>"
+        assert self._html(tmp_path, code) == "log.info(x)\ndone"
+
+    def test_an_html_file_without_text_is_empty(self, tmp_path):
+        assert self._html(tmp_path, "<script>var x</script>") is None
+
     def test_one_stray_byte_does_not_garble_a_utf8_file(self):
         from db.document_processor import _decode_text
 

@@ -236,12 +236,16 @@ def _load_html(file_path: Path) -> Optional[str]:
     from bs4.dammit import EncodingDetector
     data = Path(file_path).read_bytes()
     markup = _decode_text(data, EncodingDetector.find_declared_encoding(data, is_html=True))
-    text = BeautifulSoup(markup, "lxml").get_text(separator=" ")
-    return text if text and text.strip() else None
+    soup = BeautifulSoup(markup, "lxml")
+    title = " ".join(soup.title.get_text().split()) if soup.title else ""
+    text = "\n".join(filter(None, (title, _html_text(soup, space_elements=True))))
+    return text or None
 
 
 _HTML_BLOCKS = {"p", "div", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "table", "ul", "ol", "dl",
-                "dt", "dd", "pre", "hr", "section", "article", "header", "footer", "center"}
+                "dt", "dd", "pre", "hr", "section", "article", "header", "footer", "center",
+                "main", "nav", "aside", "figure", "figcaption", "form", "fieldset", "legend", "address", "details",
+                "summary", "caption", "dialog", "option"}
 _HTML_SKIPPED = {"head", "script", "style", "title"}
 
 
@@ -260,14 +264,17 @@ def _one_line_cell(cell) -> bool:
     return breaks - len(outer) == 1
 
 
-def _email_html_text(markup: str) -> str:
+def _html_text(soup, space_elements: bool = False) -> str:
     from bs4 import NavigableString, Tag
 
     pieces = []
-    stack = [(BeautifulSoup(markup, "lxml"), False, False)]
+    closed = adjacent = False
+    stack = [(soup, False, False)]
     while stack:
         node, in_pre, one_line = stack.pop()
-        if isinstance(node, str) and not isinstance(node, NavigableString):
+        if node is None:
+            closed, adjacent = True, False
+        elif isinstance(node, str) and not isinstance(node, NavigableString):
             pieces.append(node)
         elif isinstance(node, Tag):
             if node.name in _HTML_SKIPPED:
@@ -282,8 +289,14 @@ def _email_html_text(markup: str) -> str:
                 pieces.append(edge)
                 stack.append((edge, False, False))
             in_pre = in_pre or node.name == "pre"
+            if space_elements and not in_pre:
+                adjacent = adjacent or closed
+                stack.append((None, False, False))
             stack.extend((child, in_pre, one_line) for child in reversed(node.contents))
-        elif type(node) is NavigableString:
+        elif type(node) is NavigableString and node:
+            if adjacent and pieces[-1][-1:].isalnum() and node[0].isalnum():
+                pieces.append(" ")
+            closed = adjacent = False
             pieces.append(str(node) if in_pre else re.sub(r"\s+", " ", node))
     lines = [" ".join(line.split()) for line in "".join(pieces).split("\n")]
     return "\n".join(line for line in lines if line)
@@ -409,7 +422,7 @@ def _collect_eml_text(part, parts):
         return
     text = _eml_part_text(part)
     if content_type == "text/html":
-        text = _email_html_text(text)
+        text = _html_text(BeautifulSoup(text, "lxml"))
     if text.strip():
         parts.append(text)
 
@@ -540,7 +553,7 @@ def _msg_body(msg) -> str:
         return text
     html = _msg_html(msg)
     if html.strip():
-        text = _email_html_text(html)
+        text = _html_text(BeautifulSoup(html, "lxml"))
         if text:
             return text
     data = msg.getStream("__substg1.0_10090102")
