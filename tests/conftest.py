@@ -38,10 +38,6 @@ def sample_config():
         },
         'created_databases': {},
         'hf_access_token': None,
-        'minimax': {
-            'api_key': None,
-            'model': 'MiniMax-M2.7',
-        },
         'openai': {
             'api_key': None,
             'model': 'gpt-4o-mini',

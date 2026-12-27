@@ -14,7 +14,6 @@ from chat.common import no_chunks_message
 from chat.kobold import KoboldThread
 from chat.lm_studio import LMStudioChatThread
 from chat.local_model import LocalModelChat
-from chat.minimax import MiniMaxThread
 from chat.openai import ChatGPTThread
 from core.constants import PROJECT_ROOT
 from core.utilities import cuda_usable, normalize_chat_text, open_file, runs_on_this_hardware
@@ -389,8 +388,6 @@ class DatabaseQueryTab(WebTab):
             thread = signals = ChatGPTThread(question, database)
         elif backend == "Kobold":
             thread = signals = KoboldThread(question, database)
-        elif backend in query_data.MINIMAX_BACKENDS:
-            thread = signals = MiniMaxThread(question, database, model_name=backend)
         else:
             raise ValueError(f"Unknown backend: {backend}")
         signals.response_signal.connect(relay.response)
@@ -723,7 +720,7 @@ class DatabaseQueryTab(WebTab):
     def js_fix_readiness(self):
         problem = self._readiness()
         action = problem.get("action") if problem else None
-        if action in ("settings", "minimax_key"):
+        if action == "settings":
             return self.js_backend_settings()
         if action == "hf_token":
             return self.open_credentials("hf")

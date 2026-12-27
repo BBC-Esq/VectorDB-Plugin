@@ -92,9 +92,6 @@ def test_readiness_messages():
     models = [{"name": "Small", "needs_token": False}, {"name": "Gated", "needs_token": True}]
     assert query_data.readiness({}, "ChatGPT", None, models)["action"] == "settings"
     assert query_data.readiness({"openai": {"api_key": "k"}}, "ChatGPT", None, models) is None
-    minimax = query_data.readiness({}, "MiniMax-M2.7", None, models)
-    assert minimax["action"] == "minimax_key" and minimax["label"] == "Enter the MiniMax API key"
-    assert query_data.readiness({"minimax": {"api_key": "k"}}, "MiniMax-M3", None, models) is None
     assert query_data.readiness({"server": {"connection_str": ""}}, "LM Studio", None, models)["action"] == "settings"
     assert query_data.readiness({"server": {"connection_str": "http://localhost:1234/v1"}}, "LM Studio", None, models) is None
     assert query_data.readiness({}, "Kobold", None, models) is None

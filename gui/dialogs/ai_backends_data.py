@@ -5,7 +5,6 @@ import requests
 import yaml
 
 from chat.kobold import KOBOLD_URL
-from chat.minimax import MINIMAX_MODELS
 from core.chatgpt_settings import (
     AVAILABLE_OPENAI_MODELS,
     DEFAULT_OPENAI_MODEL,
@@ -23,14 +22,13 @@ from core.chatgpt_settings import (
 from core.constants import PROJECT_ROOT
 from core.utilities import save_config_atomically
 
-BACKENDS = ["chatgpt", "lmstudio", "minimax", "kobold"]
+BACKENDS = ["chatgpt", "lmstudio", "kobold"]
 TESTABLE = {"chatgpt", "lmstudio", "kobold"}
 DEFAULT_CONNECTION_STR = "http://localhost:1234/v1"
 PORT_RE = re.compile(r":(\d{1,5})(?=/)")
 OPENAI_KEYS_URL = "https://platform.openai.com/api-keys"
-MINIMAX_KEYS_URL = "https://platform.minimax.io/user-center/basic-information/interface-key"
 OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
-KEY_SECTIONS = {"chatgpt": "openai", "minimax": "minimax"}
+KEY_SECTIONS = {"chatgpt": "openai"}
 SETTING_BACKEND = {
     "openai.api_key": "chatgpt",
     "openai.model": "chatgpt",
@@ -38,7 +36,6 @@ SETTING_BACKEND = {
     "openai.reasoning_effort": "chatgpt",
     "server.port": "lmstudio",
     "server.show_thinking": "lmstudio",
-    "minimax.api_key": "minimax",
 }
 
 HELP = {
@@ -51,8 +48,6 @@ HELP = {
                       "OpenAI has seen recently.",
     "server.port": "Must match the port of LM Studio's local server, which is 1234 unless you changed it.",
     "server.show_thinking": "Shows a reasoning model's thinking in the answer. Models that don't reason are unaffected.",
-    "minimax.api_key": "Your MiniMax API key. MiniMax answers are charged to the MiniMax account the key belongs to.",
-    "minimax.models": "The MiniMax models this program can use.",
     "kobold.address": "The address of KoboldCpp's local server.",
 }
 
@@ -158,7 +153,6 @@ def build_state(selected="chatgpt", tests=None):
     openai, model, verbosity, reasoning = openai_values(cfg)
     server = _existing(cfg, "server")
     connection = _text(server.get("connection_str"))
-    minimax = _existing(cfg, "minimax")
     input_cost, cached_cost, output_cost = get_model_pricing(model)
     return {
         "selected": selected if selected in BACKENDS else BACKENDS[0],
@@ -188,12 +182,6 @@ def build_state(selected="chatgpt", tests=None):
             "default_connection": DEFAULT_CONNECTION_STR,
             "default_port": port_of(DEFAULT_CONNECTION_STR),
             "test": tests.get("lmstudio"),
-        },
-        "minimax": {
-            "key_set": bool(_text(minimax.get("api_key"))),
-            "key_hint": key_hint(minimax.get("api_key")),
-            "keys_url": MINIMAX_KEYS_URL,
-            "models": MINIMAX_MODELS,
         },
         "kobold": {
             "address": KOBOLD_URL,
@@ -288,7 +276,6 @@ HANDLERS = {
     "openai.reasoning_effort": _set_reasoning_effort,
     "server.port": _set_port,
     "server.show_thinking": _set_show_thinking,
-    "minimax.api_key": _key_setter("minimax"),
 }
 
 

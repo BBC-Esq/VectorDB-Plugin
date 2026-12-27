@@ -8,9 +8,8 @@ from core.utilities import cuda_usable, runs_on_this_hardware, save_config_atomi
 from gui.tabs_databases import manage_data
 from gui.tabs_settings.settings_state import DOCUMENT_TYPES, TTS_SPECS
 
-BACKENDS = ["Local Model", "Kobold", "LM Studio", "ChatGPT", "MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
-MINIMAX_BACKENDS = {"MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"}
-SETTINGS_DIALOG_TAB = {"ChatGPT": 0, "LM Studio": 1, **dict.fromkeys(MINIMAX_BACKENDS, 2), "Kobold": 3}
+BACKENDS = ["Local Model", "Kobold", "LM Studio", "ChatGPT"]
+SETTINGS_DIALOG_TAB = {"ChatGPT": 0, "LM Studio": 1, "Kobold": 2}
 SETTINGS_LABEL = "Open Chat Backend Settings"
 DOCUMENT_TYPE_LABELS = dict(DOCUMENT_TYPES)
 
@@ -119,8 +118,6 @@ def local_models(cfg):
 def readiness(cfg, backend, local_model, models):
     if backend == "ChatGPT" and not str((cfg.get("openai") or {}).get("api_key") or "").strip():
         return {"message": "ChatGPT needs an OpenAI API key.", "action": "settings", "label": SETTINGS_LABEL}
-    if backend in MINIMAX_BACKENDS and not str((cfg.get("minimax") or {}).get("api_key") or "").strip():
-        return {"message": "MiniMax needs an API key.", "action": "minimax_key", "label": "Enter the MiniMax API key"}
     if backend == "LM Studio" and not str((cfg.get("server") or {}).get("connection_str") or "").strip():
         return {"message": "LM Studio needs its server address.", "action": "settings", "label": SETTINGS_LABEL}
     if backend == "Local Model":

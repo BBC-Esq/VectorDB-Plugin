@@ -86,7 +86,7 @@ correctly in float16, which run in float32 instead.  Hover over the label to see
 
 ### How do I query the database for answers?
 Choose the database to search from the Database menu at the bottom of the Query Database tab, and choose what answers from the
-'Answered by' menu: a Local Model (with its own Model menu), Kobold, LM Studio, ChatGPT, or one of the MiniMax models. Type your
+'Answered by' menu: a Local Model (with its own Model menu), Kobold, LM Studio, or ChatGPT. Type your
 question in natural language, for example what does the quarterly report say about revenue, and click 'Ask' or press Ctrl+Enter.
 The program searches the database for the most relevant chunks and sends them with your question to the chosen backend, and the
 answer streams into a card together with the sources it came from; click a source to open the file, or its folder icon to show it
@@ -149,8 +149,8 @@ open from the 'File' menu, and click 'Test connection' to confirm that the key w
 models are offered: gpt-6 Luna, the economical default; gpt-6.1 Sol, a balanced model; and gpt-6 Astra, the flagship. Each lets
 you set 'Verbosity' and a 'Reasoning effort' from 'Low' to 'Max', and gpt-6 Luna also offers 'None'.
 
-### How much does it cost to use ChatGPT or MiniMax?
-ChatGPT and MiniMax are paid online services: each question you ask is charged to your OpenAI or MiniMax account according to how
+### How much does it cost to use ChatGPT?
+ChatGPT is a paid online service: each question you ask is charged to your OpenAI account according to how
 many tokens the question, the retrieved contexts, and the answer use. The ChatGPT page of the Chat Backend Settings dialog, which
 you open from the 'File' menu, shows the selected model's input, cached input, and output prices per million tokens, and its Model
 menu lists every model's input and output price, so you can compare them before you choose; gpt-6 Luna costs the least and gpt-6
@@ -158,34 +158,23 @@ Astra the most. Higher 'Reasoning effort' settings
 usually cost more, because OpenAI bills the model's reasoning as output tokens. The Local Models, LM Studio, and Kobold backends
 run on your own computer and cost nothing to use.
 
-### What is the MiniMax chat backend?
-MiniMax is an online chat-model backend, alongside the Local Models, Kobold, LM Studio, and ChatGPT options. Like ChatGPT, it is a
-cloud service: it sends your question and the retrieved contexts to MiniMax's servers and returns a response, so it requires an
-Internet connection and an API key, and MiniMax charges your account for what you use. To use it, enter your MiniMax API key on
-the MiniMax page of the Chat Backend Settings dialog, which you open from the 'File' menu (the 'MiniMax API Key' entry in the File
-menu also still works). Then, in the Query Database Tab, choose one of the MiniMax options from the 'Answered by' menu and ask
-your question as usual. MiniMax offers several models (including a high-speed option) that you select directly from that menu. If
-the key is missing, the tab says so and offers a button that opens the MiniMax page of Chat Backend Settings. It is a good choice
-if you want access to a powerful hosted model without running anything locally.
-
 ### What is the Chat Backend Settings dialog?
 The Chat Backend Settings dialog, opened from the 'File' menu via 'Chat Backend Settings,' is where you configure the chat
-backends that run outside this program. A list on the left shows ChatGPT, LM Studio, MiniMax, and Kobold with a short status for
+backends that run outside this program. A list on the left shows ChatGPT, LM Studio, and Kobold with a short status for
 each, such as 'API key saved,' 'Needs an API key,' or the server address, and clicking one shows its settings on the right. Every
 change is saved as soon as you make it, so there is no OK button; click 'Close' or press Escape when you are done, and anything
 you were still typing is saved first. On the ChatGPT page you paste your OpenAI API key, choose the OpenAI model, and set
 'Verbosity' and 'Reasoning effort,' whose choices depend on the model, while boxes show the selected model's input, cached input,
 and output prices per million tokens. A saved key is never shown in full: the box shows only its last four characters, the eye button reveals it,
-and 'Remove' deletes it after a second click. The LM Studio page has the server port and the 'Show thinking' switch, the MiniMax
-page has the MiniMax API key, and the Kobold page shows the address the program uses. The 'Backend settings' button on the Query
+and 'Remove' deletes it after a second click. The LM Studio page has the server port and the 'Show thinking' switch,
+and the Kobold page shows the address the program uses. The 'Backend settings' button on the Query
 Database tab opens the same dialog on the page for the selected backend.
 
 ### How do I check that a chat backend or API key works?
 Open the Chat Backend Settings dialog from the 'File' menu, pick the backend on the left, and click 'Test connection.' On the
 ChatGPT page it checks that OpenAI accepts your API key and that your account can use the model you chose. On the LM Studio page
 it checks that LM Studio's local server is running at the saved port and lists the models it has loaded, and on the Kobold page it
-checks that KoboldCpp is running and names its model. None of these tests uses any tokens. The MiniMax page has no test; if the
-MiniMax key is wrong, the Query Database tab shows MiniMax's error when you ask a question.
+checks that KoboldCpp is running and names its model. None of these tests uses any tokens.
 
 ### What local chat models are available and how can I use them?
 The "local models" option within the Query Database Tab downloads chat models directly from Huggingface and requires no external

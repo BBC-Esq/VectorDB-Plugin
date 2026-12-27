@@ -5,11 +5,11 @@
 
   const SAVED_MS = 1800;
   const CONFIRM_MS = 3500;
-  const ORDER = ["chatgpt", "lmstudio", "minimax", "kobold"];
-  const NAMES = { chatgpt: "ChatGPT", lmstudio: "LM Studio", minimax: "MiniMax", kobold: "Kobold" };
-  const ONLINE = new Set(["chatgpt", "minimax"]);
+  const ORDER = ["chatgpt", "lmstudio", "kobold"];
+  const NAMES = { chatgpt: "ChatGPT", lmstudio: "LM Studio", kobold: "Kobold" };
+  const ONLINE = new Set(["chatgpt"]);
   const TESTABLE = new Set(["chatgpt", "lmstudio", "kobold"]);
-  const KEY_BACKEND = { "openai.api_key": "chatgpt", "minimax.api_key": "minimax" };
+  const KEY_BACKEND = { "openai.api_key": "chatgpt" };
   const LEVELS = { none: "None", low: "Low", medium: "Medium", high: "High", xhigh: "Extra high", max: "Max" };
   const PORT_RE = /:(\d{1,5})(?=\/)/;
   const FOCUS_ATTRS = ["key", "value", "select", "backend", "reveal", "remove", "check"];
@@ -78,7 +78,6 @@
 
   function hintFor(key) {
     if (key === "openai.api_key") return { html: `Get a key at ${link(state.chatgpt.keys_url, "platform.openai.com/api-keys")}` };
-    if (key === "minimax.api_key") return { html: `Get a key at ${link(state.minimax.keys_url, "platform.minimax.io")}` };
     if (key === "server.port") {
       const lm = state.lmstudio;
       if (lm.malformed) return { html: esc(`The saved address, ${lm.connection}, has no port to change. Fix it in config.yaml.`), warn: true };
@@ -201,17 +200,6 @@
     );
   }
 
-  function minimaxPanel() {
-    const data = state.minimax;
-    const models = data.models.map((m) => `<code>${esc(m)}</code>`).join("");
-    const fields = [
-      field("minimax.api_key", "API key", secretHTML("minimax.api_key", data, "Paste your MiniMax API key"), 4),
-      `<div class="field span-4">${labelHTML("minimax.models", "Models")}<div class="stat-value">${models}</div>`
-        + '<div class="field-hint">Choose one in the Query Database tab\'s backend menu.</div></div>',
-    ];
-    return panelHTML("minimax", "MiniMax's models answer over the internet, and MiniMax charges your account for each answer.", fields);
-  }
-
   function koboldPanel() {
     const data = state.kobold;
     const fields = [
@@ -226,7 +214,7 @@
     );
   }
 
-  const PANELS = { chatgpt: chatgptPanel, lmstudio: lmstudioPanel, minimax: minimaxPanel, kobold: koboldPanel };
+  const PANELS = { chatgpt: chatgptPanel, lmstudio: lmstudioPanel, kobold: koboldPanel };
 
   function attrName(name) {
     return name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);

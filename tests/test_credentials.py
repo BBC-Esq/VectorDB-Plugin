@@ -45,9 +45,6 @@ class TestCredentialPaths:
     def test_openai_key_path(self, sample_config):
         assert 'api_key' in sample_config['openai']
 
-    def test_minimax_key_path(self, sample_config):
-        assert 'api_key' in sample_config['minimax']
-
     def test_hf_credential_get(self, config_file):
         with open(config_file, 'r') as f:
             config = yaml.safe_load(f)
@@ -57,11 +54,6 @@ class TestCredentialPaths:
         with open(config_file, 'r') as f:
             config = yaml.safe_load(f)
         assert config.get('openai', {}).get('api_key') is None
-
-    def test_minimax_credential_get(self, config_file):
-        with open(config_file, 'r') as f:
-            config = yaml.safe_load(f)
-        assert config.get('minimax', {}).get('api_key') is None
 
     def test_update_openai_key(self, config_file):
         with open(config_file, 'r') as f:
@@ -79,9 +71,9 @@ class TestCredentialPaths:
             yaml.safe_dump({}, f)
         with open(path, 'r') as f:
             config = yaml.safe_load(f) or {}
-        config.setdefault('minimax', {})['api_key'] = 'mm-key'
+        config.setdefault('openai', {})['api_key'] = 'sk-key'
         with open(path, 'w') as f:
             yaml.safe_dump(config, f)
         with open(path, 'r') as f:
             reloaded = yaml.safe_load(f)
-        assert reloaded['minimax']['api_key'] == 'mm-key'
+        assert reloaded['openai']['api_key'] == 'sk-key'

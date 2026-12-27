@@ -18,11 +18,6 @@ class OpenAIConfig(_SubConfig):
     reasoning_effort: str = DEFAULT_REASONING_EFFORT
 
 
-class MiniMaxConfig(_SubConfig):
-    api_key: Optional[str] = None
-    model: str = "MiniMax-M3"
-
-
 class ServerConfig(_SubConfig):
     api_key: str = ""
     connection_str: str = "http://127.0.0.1:1234/v1"
@@ -108,7 +103,6 @@ class AppConfig(BaseSettings):
     )
 
     openai: OpenAIConfig = Field(default_factory=OpenAIConfig)
-    minimax: MiniMaxConfig = Field(default_factory=MiniMaxConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     Compute_Device: ComputeDeviceConfig = Field(default_factory=ComputeDeviceConfig)

@@ -90,9 +90,6 @@ class DocQA_GUI(QWidget):
         self.hf_token_menu = self.file_menu.addAction('Hugging Face Access Token')
         self.hf_token_menu.triggered.connect(lambda: manage_credentials(self, 'hf'))
 
-        self.minimax_key_menu = self.file_menu.addAction('MiniMax API Key')
-        self.minimax_key_menu.triggered.connect(lambda: manage_credentials(self, 'minimax'))
-
         self.file_menu.addSeparator()
 
         self.chat_backends_menu = self.file_menu.addAction('Chat Backend Settings…')

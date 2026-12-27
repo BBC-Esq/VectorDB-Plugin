@@ -84,8 +84,6 @@ def test_api_keys_are_trimmed_saved_and_cleared(root):
     assert data.apply_change("openai.api_key", "") == {"ok": True, "changed": True}
     assert read_config(root)["openai"]["api_key"] is None
     assert read_config(root)["database"] == {"chunk_size": 700}
-    assert data.apply_change("minimax.api_key", "mm-key-123") == {"ok": True, "changed": True}
-    assert data.saved_key("minimax") == "mm-key-123"
     assert data.saved_key("chatgpt") == ""
 
 
@@ -161,7 +159,6 @@ def test_build_state_describes_each_backend(root):
     write_config(root, {
         "openai": {"api_key": LONG_KEY, "model": "gpt-6-astra"},
         "server": {"connection_str": "http://localhost:4321/v1", "show_thinking": True},
-        "minimax": {"api_key": "short"},
     })
     state = data.build_state("lmstudio", {"kobold": {"status": "ok", "message": "fine"}})
     assert state["selected"] == "lmstudio" and state["error"] is None
@@ -173,8 +170,6 @@ def test_build_state_describes_each_backend(root):
     assert chatgpt["show_verbosity"] and chatgpt["show_reasoning"]
     assert state["lmstudio"]["port"] == "4321" and not state["lmstudio"]["missing"] and not state["lmstudio"]["malformed"]
     assert state["lmstudio"]["show_thinking"] is True
-    assert state["minimax"]["key_set"] and state["minimax"]["key_hint"] == ""
-    assert state["minimax"]["models"] == data.MINIMAX_MODELS
     assert state["kobold"] == {"address": data.KOBOLD_URL, "test": {"status": "ok", "message": "fine"}}
     assert data.build_state("nonsense")["selected"] == "chatgpt"
 
