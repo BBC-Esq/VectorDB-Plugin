@@ -147,16 +147,3 @@ def page_needs_ocr(page):
         return False
     frac = _IMAGE_COVER_FRAC if text.strip() else _IMAGE_COVER_FRAC_NOTEXT
     return has_visible_content(page, frac)
-
-
-def document_needs_ocr(doc):
-    if getattr(doc, 'needs_pass', False):
-        return True
-    our_own = produced_by_ocr(doc)
-    for page in doc:
-        if not page_needs_ocr(page):
-            continue
-        if our_own and not text_is_garbled(page.get_text()):
-            continue
-        return True
-    return False

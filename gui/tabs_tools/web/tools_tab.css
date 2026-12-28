@@ -47,7 +47,6 @@ main { display: flex; flex-direction: column; gap: 12px; }
 
 .field.precision { width: 252px; }
 .field.batch { width: 86px; }
-.field.engine { width: 198px; }
 .field.models { width: 168px; }
 
 .action { flex: none; width: 128px; justify-content: center; }
@@ -122,7 +121,6 @@ main { display: flex; flex-direction: column; gap: 12px; }
 .model-cell.pending, .model-cell.skipped { opacity: 0.7; }
 
 .run-block { display: flex; flex-direction: column; gap: 7px; }
-.notes { display: flex; flex-direction: column; gap: 3px; padding-left: 22px; }
 
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pair > .tool { justify-content: space-between; }

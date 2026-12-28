@@ -1,4 +1,3 @@
-import queue as queue_module
 import time
 import uuid
 from datetime import date
@@ -8,7 +7,7 @@ import yaml
 from PySide6.QtCore import QSettings
 
 import core.utilities as utilities
-from gui.tabs_tools import backups, gpus, ocr, scrape, transcribe, vision
+from gui.tabs_tools import backups, gpus, scrape, transcribe, vision
 
 
 @pytest.fixture
@@ -150,7 +149,7 @@ def test_running_tools_hold_the_window_open(cpu_only, monkeypatch, tmp_path):
         def isRunning(self):
             return True
 
-    tools = {"OCR": ocr.OcrTool(None), "transcription": transcribe.TranscribeTool(None), "vision": vision.VisionTool(None)}
+    tools = {"transcription": transcribe.TranscribeTool(None), "vision": vision.VisionTool(None)}
     for word, tool in tools.items():
         assert tool.busy_message() is None
         tool.worker = Running()
@@ -267,60 +266,6 @@ def test_vision_result_files(tmp_path):
     path = vision.save_comparison_results("img.png", [("Model A", "abc" * 10, 2.0), ("Model B", "Error processing with Model B", 0.0)])
     table = open(path, encoding="utf-8").read()
     assert "Image Path: img.png" in table and "|Model A" in table and "15.0" in table
-
-
-def test_ocr_summaries_and_output(tmp_path):
-    warnings, infos = ocr.summarize_events({
-        "lowconf": [{"page": 2}, {"page": 2}],
-        "notext": [{"page": 4, "ink_frac": 0.01}, {"page": 5, "ink_frac": 0.0}],
-        "oriented": [{"page": 1}],
-        "fileerror": [{"error": "bad"}],
-    })
-    assert warnings == [
-        "1 low-confidence page(s): 2 (worth a manual review)",
-        "1 page(s) with visible content but no OCR text: 4",
-        "file failed: bad",
-    ]
-    assert infos == ["1 blank page(s): 5", "1 page(s) auto-rotated to read: 1"]
-    assert ocr.format_seconds(75.25) == "1m 15.2s" and ocr.format_seconds(3.04) == "3.0s"
-    tool = ocr.OcrTool(None)
-    assert tool.output_path() is None
-    tool.file = str(tmp_path / "scan.pdf")
-    assert tool.output_path() == tmp_path / "scan_OCR.pdf"
-    tool.set_engine("tesseract")
-    tool.set_engine("nope")
-    assert tool.engine == "tesseract"
-    tool.file = None
-    tool.start()
-    assert tool.result == {"ok": False, "message": "Choose a PDF file first."}
-
-
-def test_ocr_process_documents_reports_progress(monkeypatch):
-    import modules.ocr as ocr_module
-
-    class FakeProcess:
-        def __init__(self, target, args):
-            self.progress_queue = args[-1]
-            self.exitcode = 0
-
-        def start(self):
-            for message in (("total", 3), ("update", 1), ("update", 2), ("lowconf", {"page": 1}), ("done", None)):
-                self.progress_queue.put(message)
-
-        def is_alive(self):
-            return False
-
-        def join(self, timeout=None):
-            pass
-
-    monkeypatch.setattr(ocr_module, "Process", FakeProcess)
-    monkeypatch.setattr(ocr_module, "Queue", queue_module.Queue)
-    monkeypatch.setattr(ocr_module.time, "sleep", lambda seconds: None)
-    seen = []
-    events = ocr_module.process_documents(pdf_paths=__import__("pathlib").Path("x.pdf"), backend="rapidocr", on_progress=lambda *a: seen.append(a))
-    assert seen == [("total", 3), ("update", 1), ("update", 2)]
-    assert events["lowconf"] == [{"page": 1}]
-    assert ocr_module.process_documents.__defaults__[-1] is None
 
 
 def test_backup_summary(monkeypatch, tmp_path):

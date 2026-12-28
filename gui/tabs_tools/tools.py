@@ -8,7 +8,6 @@ from PySide6.QtCore import QTimer
 from core.utilities import cuda_usable
 from gui.tabs_tools.backups import BackupTool
 from gui.tabs_tools.gpus import VRAM_SIZES, gpu_rows
-from gui.tabs_tools.ocr import OcrTool
 from gui.tabs_tools.scrape import ScrapeTool
 from gui.tabs_tools.transcribe import TranscribeTool
 from gui.tabs_tools.vision import VisionTool
@@ -30,13 +29,11 @@ class ToolsTab(WebTab):
         self.transcribe = TranscribeTool(self)
         self.scrape = ScrapeTool(self)
         self.vision = VisionTool(self)
-        self.ocr = OcrTool(self)
         self.backups = BackupTool(self)
         self.tools = {
             "transcribe": self.transcribe,
             "scrape": self.scrape,
             "vision": self.vision,
-            "ocr": self.ocr,
             "backups": self.backups,
         }
         for tool in self.tools.values():
@@ -136,18 +133,6 @@ class ToolsTab(WebTab):
 
     def js_vision_open(self):
         self.vision.open_result()
-
-    def js_ocr_engine(self, value):
-        self.ocr.set_engine(value)
-
-    def js_ocr_choose(self):
-        self.ocr.choose_pdf(self)
-
-    def js_ocr_start(self):
-        self.ocr.start()
-
-    def js_ocr_open(self):
-        self.ocr.open_output()
 
     def js_backup(self):
         self.backups.backup(self)

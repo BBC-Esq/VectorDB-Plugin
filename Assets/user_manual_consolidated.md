@@ -631,7 +631,7 @@ reclaim their space. The 'Query' button switches to the Query Database tab.
 Select the database on the Manage Databases tab and choose 'Add files…' or 'Add folder…'. Folder selection includes only top-level files by default and asks before including supported files in subdirectories. The program confirms the number of
 supported files before starting. It processes them using that database's embedding model and chunk settings, leaves the original
 files untouched, and lists files it skipped. While files are being added, click 'Cancel' to stop the operation. A file with the same content and source path already in the database is skipped.
-Scanned PDF pages are not read with OCR here, so make a searchable copy with the OCR tool on the Tools tab first and add that copy. Added documents can be found by searches immediately. 'Rebuild index' later folds their chunks into the main index and clears the pending index change count. The backup remains out of date until you update it separately.
+Scanned PDF pages are not read with OCR here, so to include a scanned PDF, create a database with it on the Create Database tab instead. Added documents can be found by searches immediately. 'Rebuild index' later folds their chunks into the main index and clears the pending index change count. The backup remains out of date until you update it separately.
 
 ### How do I delete, back up or restore a database on the Manage Databases tab?
 Select the database and click 'Delete…'. The tab asks you to confirm and says exactly what will be removed: the database and its
@@ -724,8 +724,7 @@ which is much faster but can miss those pages. 'OCR engine' controls what reads 
 CPU, handles scans, photos and rotated pages well, and never invents text. Tesseract also runs on the CPU and is an alternative
 for clean typed scans. LightOnOCR is the most accurate, but it can occasionally leave out text or write text that is not on the
 page. It is offered only with an NVIDIA GPU, needs at least 6 GB of GPU memory, and downloads a 1.7 GB model the first time; on a
-smaller GPU, RapidOCR reads the pages instead. These settings apply to the Create Database tab, not to the OCR tool on the Tools
-tab.
+smaller GPU, RapidOCR reads the pages instead. These settings apply to the Create Database tab.
 
 ### What happens to password-protected or damaged PDFs?
 The PDF check on the Create Database tab lists any PDF that is password protected or cannot be opened, with the reason. The
@@ -946,21 +945,9 @@ results" link reopens it. This helps you balance quality versus speed when selec
 Optical character recognition (OCR) turns a picture of text into text that a computer can search. Many PDFs already hold their
 text, for example those saved from a word processor, and the program reads it directly. A scanned or photographed page holds only
 an image, so there is no text to put into a database until OCR reads it. This program does that for you: when you create a
-database, it finds the PDF pages that need OCR, asks for your approval, and reads them as part of the build. The Tools tab also
-has a separate OCR tool that makes a searchable copy of a scanned PDF.
-
-### How can I make a searchable copy of a scanned PDF?
-The OCR tool on the Tools tab makes a searchable copy of a scanned PDF. You do not need it to create a database, because the
-Create Database tab reads scanned pages itself. It is useful when you want a searchable PDF, or before adding a scanned PDF to an
-existing database on the Manage Databases tab, which does not run OCR.
-(1) Go to the 'Optical Character Recognition' section of the Tools tab.
-(2) Choose RapidOCR (the default) or Tesseract with the Engine switch.
-(3) Click 'Choose a PDF' and select your scanned PDF; its page count appears next to it.
-(4) Click 'Run OCR.' A progress bar shows how many pages are done.
-The tool saves a new PDF with an '_OCR' suffix in the same folder as the original. It looks the same but has an invisible,
-searchable text layer, and the 'Open PDF' link in the completion message opens it. RapidOCR also reports quality notes, such as
-low-confidence pages worth reviewing, pages with visible content but no text, and pages it rotated to read. Accuracy depends on
-the quality of the scan, so review the results when accuracy is critical.
+database, it finds the PDF pages that need OCR, asks for your approval, and reads them as part of the build. The text goes
+into the database only: the program does not change your PDF or make a searchable copy of it, so use a separate OCR program if you
+need a searchable PDF.
 
 ### What do the Database Backup and Compare GPUs sections of the Tools tab do?
 The bottom of the Tools tab has two small sections. Database Backup: click 'Back Up' to copy the entire Vector_DB folder to a

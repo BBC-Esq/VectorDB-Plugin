@@ -1,6 +1,6 @@
 import fitz
 
-from core.pdf_ocr_gate import document_needs_ocr, page_needs_ocr
+from core.pdf_ocr_gate import page_needs_ocr
 
 
 def _scan_page(doc):
@@ -49,7 +49,6 @@ def test_a_scan_that_already_has_a_hidden_text_layer_does_not_need_ocr():
         page = _scan_page(doc)
         _typed_lines(page, 2, hidden=True)
         assert not page_needs_ocr(page)
-        assert not document_needs_ocr(doc)
 
 
 def test_a_blank_page_does_not_need_ocr():

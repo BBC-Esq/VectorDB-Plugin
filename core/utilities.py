@@ -3,7 +3,6 @@ import importlib
 import importlib.metadata
 import importlib.util
 import os
-import threading
 import logging
 import platform
 import shutil
@@ -196,17 +195,6 @@ def gpu_summary():
         nvmlShutdown()
 
 
-def _needs_ocr_worker(path: str) -> bool:
-    import fitz, logging
-    from core.pdf_ocr_gate import document_needs_ocr
-    try:
-        with fitz.open(path) as doc:
-            return document_needs_ocr(doc)
-    except Exception as e:
-        logging.error(f"PDF check error {path}: {e}")
-        return True
-
-
 def clean_triton_cache():
     import shutil
     from pathlib import Path
@@ -225,73 +213,6 @@ def clean_triton_cache():
     else:
         print("\nNo Triton cache found to clean.")
         return True
-
-
-def check_pdfs_for_ocr(script_dir):
-    import multiprocessing as mp
-    from pathlib import Path
-    import fitz, logging, tempfile, os, threading
-    from PySide6.QtWidgets import QMessageBox
-
-    try:
-        import psutil
-        physical = psutil.cpu_count(logical=False) or mp.cpu_count()
-    except ImportError:
-        logical = mp.cpu_count()
-        estimate = max(logical // 2, logical - 4)
-        physical = max(1, estimate)
-
-    n_threads = max(1, physical - 1)
-
-    docs_dir = Path(script_dir) / "Docs_for_DB"
-    try:
-        with os.scandir(docs_dir) as it:
-            pdf_paths = [Path(entry.path) for entry in it if entry.name.lower().endswith(".pdf")]
-    except OSError:
-        pdf_paths = []
-    if not pdf_paths:
-        return True, ""
-
-    # fitz across threads is safe here (each call opens/closes its OWN doc; the GIL serializes MuPDF),
-    # the same pattern load_documents uses. Threads avoid a spawn Pool re-importing the GUI's torch +
-    # PySide6 __main__ in every worker, and the spawn-from-GUI 0xC0000005 hazard, for a fitz-only check.
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=n_threads) as ex:
-        mask = list(ex.map(_needs_ocr_worker, map(str, pdf_paths)))
-
-    non_ocr_pdfs = [p for p, flag in zip(pdf_paths, mask) if flag]
-    if non_ocr_pdfs:
-        message = "The following PDF files appear to have no text content and likely need OCR done on them:\n\n"
-        for pdf_path in non_ocr_pdfs:
-            message += f"  - {pdf_path}\n"
-        message += "\nPlease perform OCR on these by going to the Tools Tab first or remove them from the files selected for processing."
-
-        msg_box = QMessageBox()
-        msg_box.setWindowTitle("PDFs Need OCR")
-        msg_box.setText(message)
-        msg_box.setIcon(QMessageBox.Icon.Warning)
-        msg_box.addButton(QMessageBox.StandardButton.Ok)
-        view_report_button = msg_box.addButton("View Report", QMessageBox.ButtonRole.ActionRole)
-        msg_box.exec()
-
-        if msg_box.clickedButton() == view_report_button:
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False, encoding='utf-8') as tmp:
-                tmp.write("PDFs that need OCR:\n\n")
-                for pdf_path in non_ocr_pdfs:
-                    tmp.write(f"{pdf_path}\n")
-                temp_path = tmp.name
-            os.startfile(temp_path)
-
-            def cleanup():
-                try:
-                    os.unlink(temp_path)
-                except FileNotFoundError:
-                    pass
-            threading.Timer(1.0, cleanup).start()
-
-        return False, "PDFs without text content detected."
-
-    return True, ""
 
 
 class DownloadSignals(QObject):
@@ -726,7 +647,7 @@ def max_database_name_length(project_root):
     return WINDOWS_MAX_PATH - base - TILEDB_DEEPEST_RELATIVE_PATH - PATH_SAFETY_MARGIN
 
 
-def check_preconditions_for_db_creation(script_dir, database_name, skip_ocr=False):
+def check_preconditions_for_db_creation(script_dir, database_name):
     if not str(script_dir).isascii():
         return False, ("The program's folder path contains accented or other non-English characters:\n\n"
                        f"{script_dir}\n\nThe vector database library cannot create or open databases in such a "
@@ -795,11 +716,6 @@ def check_preconditions_for_db_creation(script_dir, database_name, skip_ocr=Fals
                            "a supported NVIDIA GPU, so the images would not be added to the database. "
                            f"Choose a different model under Settings > Vision Models ({alternatives}) "
                            "or remove the images from the files to add.")
-
-    if not skip_ocr:
-        ocr_check, ocr_message = check_pdfs_for_ocr(script_dir)
-        if not ocr_check:
-            return False, ocr_message
 
     return True, ""
 

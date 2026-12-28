@@ -466,7 +466,7 @@ class BuildController(QObject):
         docs = PROJECT_ROOT / "Docs_for_DB"
         if not docs.exists() or not any(p for p in docs.iterdir() if p.is_file()):
             return self._fail("The Docs_for_DB folder is empty. Add at least one file before creating a database.")
-        ok, msg = check_preconditions_for_db_creation(PROJECT_ROOT, database_name, skip_ocr=True)
+        ok, msg = check_preconditions_for_db_creation(PROJECT_ROOT, database_name)
         if not ok:
             return self._fail(msg)
         if not confirm_cpu_creation(parent_widget, cfg):
