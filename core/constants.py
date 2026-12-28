@@ -1650,17 +1650,6 @@ VISION_MODELS = {
     },
 }
 
-OCR_MODELS = {
-    'GOT-OCR2': {
-        'precision': 'bfloat16',
-        'size': '716m',
-        'repo_id': 'ctranslate2-4you/GOT-OCR2_0-Customized',
-        'cache_dir': 'ctranslate2-4you--GOT-OCR2_0-Customized',
-        'requires_cuda': True,
-        'license': 'apache-2.0',
-    },
-}
-
 TTS_BENCHMARK_HARDWARE = "RTX 4090 and Core i9-13900K"
 
 TTS_BENCHMARKS = {
