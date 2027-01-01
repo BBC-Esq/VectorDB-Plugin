@@ -47,12 +47,12 @@ class DependencyUpdater:
         target_path = self.find_dependency_path(dependency_path_segments)
         if target_path is None:
             self.print_status("ERROR", "Target dependency path not found.")
-            return
+            return False
 
         source_path = PROJECT_ROOT / source_folder / file_name
         if not source_path.exists():
             self.print_status("ERROR", f"{file_name} not found in {source_folder}.")
-            return
+            return False
 
         target_file = None
         for child in target_path.iterdir():
@@ -65,6 +65,7 @@ class DependencyUpdater:
         else:
             target_file_path = target_path / file_name
         self.copy_and_overwrite_if_necessary(source_path, target_file_path)
+        return True
 
     @staticmethod
     def print_status(status, message):
@@ -90,7 +91,7 @@ class DependencyUpdater:
 
 def replace_chattts_file():
     updater = DependencyUpdater()
-    updater.update_file_in_dependency("Assets", "core.py", ["ChatTTS"])
+    return updater.update_file_in_dependency("Assets", "core.py", ["ChatTTS"])
 
 def setup_vector_db():
     updater = DependencyUpdater()

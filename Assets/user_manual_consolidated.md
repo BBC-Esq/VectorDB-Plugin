@@ -471,6 +471,10 @@ a Slow, Medium, or Fast speed. Google TTS is the lightest option but is not loca
 and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, ChatTTS, and Google TTS.
 Whichever backend you select is used by the 'Speak' button on each answer in the Query Database Tab.
 
+Kokoro and Bark work right after installation. The other backends need extra packages that are not installed until you use them: the
+first time you click 'Speak' with one selected, the program lists the packages and asks to install them. This requires an Internet
+connection. When the installation finishes, click 'Speak' again.
+
 ### What is the Bark text to speech?
 Bark TTS by Suno AI is a fully generative, open-source text-to-audio model that produces highly expressive and realistic speech,
 even capable of non-verbal vocalizations like laughter or sighs. Unlike traditional TTS systems that strictly follow input text,

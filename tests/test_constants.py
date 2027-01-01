@@ -155,3 +155,35 @@ class TestSupportedExtensions:
         expected = {'.pdf', '.docx', '.txt', '.csv', '.html'}
         for ext in expected:
             assert ext in SUPPORTED_EXTENSIONS, f"Missing expected extension: {ext}"
+
+
+class TestTtsPackages:
+
+    def test_every_backend_is_listed(self):
+        from core.constants import BACKEND_DEPENDENCIES, TTS_BACKENDS
+
+        assert set(BACKEND_DEPENDENCIES) == set(TTS_BACKENDS)
+
+    def test_backend_packages_are_not_mandatory(self):
+        import re
+        from packaging.utils import canonicalize_name
+        from core.constants import BACKEND_DEPENDENCIES, libs
+
+        mandatory = {canonicalize_name(re.split(r"[=<>\[]", lib)[0]) for lib in libs}
+        optional = {canonicalize_name(name) for packages in BACKEND_DEPENDENCIES.values() for name in packages}
+        assert not mandatory & optional
+
+    def test_backends_sharing_a_package_agree_on_its_version(self):
+        from core.constants import BACKEND_DEPENDENCIES
+
+        versions = {}
+        for packages in BACKEND_DEPENDENCIES.values():
+            for name, version in packages.items():
+                assert versions.setdefault(name, version) == version
+
+    def test_sources_match_the_listed_version(self):
+        from core.constants import BACKEND_DEPENDENCIES, BACKEND_PACKAGE_SOURCES
+
+        listed = {name: version for packages in BACKEND_DEPENDENCIES.values() for name, version in packages.items()}
+        for name, source in BACKEND_PACKAGE_SOURCES.items():
+            assert source.endswith(f"@v{listed[name]}")

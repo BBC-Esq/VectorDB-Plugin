@@ -28,7 +28,6 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 from tools.replace_sourcecode import (
-    replace_chattts_file,
     setup_vector_db,
     check_embedding_model_dimensions,
 )
@@ -285,7 +284,6 @@ if hardware_type == "GPU":
     from core.utilities import clean_triton_cache
     clean_triton_cache()
 
-replace_chattts_file()
 setup_vector_db()
 check_embedding_model_dimensions()
 

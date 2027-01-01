@@ -189,6 +189,8 @@ class DatabaseQueryTab(WebTab):
         self._tts_process = None
         self._tts_timer = None
         self._tts_stopped = False
+        self._tts_installing = False
+        self._tts_updates_declined = set()
         self.voice = "idle"
         self.voice_started = None
         self.transcript = None
@@ -562,8 +564,8 @@ class DatabaseQueryTab(WebTab):
         return result
 
     def tts_preflight(self, tts_model):
-        from core.constants import BACKEND_DEPENDENCIES, TTS_BACKENDS
-        from core.utilities import check_backend_dependencies, download_kokoro_tts, download_with_threadpool, install_packages
+        from core.constants import TTS_BACKENDS
+        from core.utilities import backend_packages, download_kokoro_tts, download_with_threadpool
 
         if not runs_on_this_hardware(TTS_BACKENDS.get(tts_model, {"requires_cuda": True})):
             return "The Text to Speech backend you selected requires GPU acceleration. Choose another one on the Settings tab."
@@ -584,23 +586,42 @@ class DatabaseQueryTab(WebTab):
                     download_with_threadpool(download_kokoro_tts, callback=on_kokoro_download_complete)
                     return "Downloading the Kokoro TTS model…"
                 return ""
-        if not check_backend_dependencies(tts_model, interactive=False):
-            required = BACKEND_DEPENDENCIES.get(tts_model, {})
-            if required:
-                packages = ", ".join(f"{pkg}=={ver}" for pkg, ver in required.items())
-                reply = QMessageBox.question(
-                    self, "Missing Dependencies",
-                    f"{tts_model.title()} backend requires additional packages:\n\n{packages}\n\nInstall now?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
-                if reply != QMessageBox.Yes:
-                    return ""
-                if not install_packages(list(required.items())):
-                    return "The packages could not be installed. Please install them manually."
+        missing, outdated = backend_packages(tts_model)
+        if missing or (outdated and tts_model not in self._tts_updates_declined):
+            name = query_data.tts_label(self._config)
+            packages = ", ".join(missing + outdated)
+            if missing:
+                title, question = "Text to Speech Packages", f"{name} needs packages that are not installed yet:\n\n{packages}\n\nInstall them now?"
+            else:
+                title, question = "Text to Speech Updates", f"{name} has updated packages:\n\n{packages}\n\nInstall the updates now?"
+            reply = QMessageBox.question(self, title, question, QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            if reply == QMessageBox.Yes:
+                return self.install_tts_packages(tts_model, name)
+            if missing:
+                return ""
+            self._tts_updates_declined.add(tts_model)
         return None
+
+    def install_tts_packages(self, tts_model, name):
+        from core.utilities import download_with_threadpool, install_backend_packages
+
+        def on_install_complete(success, message):
+            self._tts_installing = False
+            self.notice = ({"kind": "ok", "message": f"The packages for {name} were installed. Click Speak again to hear the answer."}
+                           if success else
+                           {"kind": "error", "message": f"The packages for {name} could not be installed. Check your internet connection "
+                                                        "and see the command prompt window for details."})
+            self.schedule_push()
+
+        self._tts_installing = True
+        download_with_threadpool(install_backend_packages, tts_model, callback=on_install_complete)
+        return f"Installing the packages for {name}…"
 
     def js_speak(self, turn_id):
         if self.speaking is not None:
             return {"error": "An answer is already being read aloud."}
+        if self._tts_installing:
+            return {"error": "Text to speech packages are still being installed."}
         turn = self._turn(turn_id)
         if turn is None or not (turn.get("answer") or "").strip():
             return {"error": "There is no answer to read aloud."}

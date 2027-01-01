@@ -24,82 +24,46 @@ from core.cuda_paths import set_cuda_paths
 from core.text_utils import normalize_text
 
 
-def check_backend_dependencies(backend_name: str, interactive: bool = True) -> bool:
+def backend_packages(backend_name: str) -> tuple[list[str], list[str]]:
+    from packaging.specifiers import SpecifierSet
     from core.constants import BACKEND_DEPENDENCIES
 
-    required_packages = BACKEND_DEPENDENCIES.get(backend_name, {})
-    
-    if not required_packages:
+    missing, outdated = [], []
+    for package, wanted in BACKEND_DEPENDENCIES.get(backend_name, {}).items():
+        try:
+            installed = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            missing.append(package)
+            continue
+        if not SpecifierSet(_version_specifier(wanted)).contains(installed, prereleases=True):
+            outdated.append(package)
+    return missing, outdated
+
+
+def _version_specifier(wanted: str) -> str:
+    return wanted if wanted[0] in "<>=!~" else f"=={wanted}"
+
+
+def install_backend_packages(backend_name: str) -> bool:
+    from core.constants import BACKEND_DEPENDENCIES, BACKEND_PACKAGE_SOURCES
+
+    missing, outdated = backend_packages(backend_name)
+    wanted = BACKEND_DEPENDENCIES.get(backend_name, {})
+    requirements = [BACKEND_PACKAGE_SOURCES.get(package) or f"{package}{_version_specifier(wanted[package])}"
+                    for package in missing + outdated]
+    if not requirements:
         return True
 
-    return check_and_install_dependencies(
-        required_packages,
-        backend_name=backend_name.title(),
-        interactive=interactive
-    )
-
-def is_package_available(pkg_name: str) -> tuple[bool, str]:
-    import importlib.util
-    import importlib.metadata
-    
-    package_exists = importlib.util.find_spec(pkg_name) is not None
-    package_version = "N/A"
-    if package_exists:
-        try:
-            package_version = importlib.metadata.version(pkg_name)
-        except importlib.metadata.PackageNotFoundError:
-            package_version = "N/A"
-    return package_exists, package_version
-
-def verify_installation(package_name: str, expected_version: str) -> bool:
-    try:
-        import importlib.metadata
-        installed_version = importlib.metadata.version(package_name)
-        return installed_version == expected_version
-    except importlib.metadata.PackageNotFoundError:
+    my_cprint(f"Installing {', '.join(missing + outdated)}...", "yellow")
+    result = subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", *requirements],
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    importlib.invalidate_caches()
+    if result.returncode != 0:
+        my_cprint(f"The packages could not be installed:\n{result.stderr.strip()}", "red")
         return False
-
-def install_packages(packages: list[tuple[str, str]], no_deps: bool = True) -> bool:
-    import subprocess
-    import sys
-    
-    for package, version in packages:
-        my_cprint(f"Installing {package}=={version}...", "yellow")
-        try:
-            command = [sys.executable, "-m", "pip", "install", f"{package}=={version}"]
-            if no_deps:
-                command.append("--no-deps")
-                
-            result = subprocess.run(command, capture_output=True, text=True, check=True)
-            my_cprint(f"Successfully installed {package}=={version}", "green")
-        except subprocess.CalledProcessError as e:
-            my_cprint(f"Failed to install {package}: {e.stderr}", "red")
-            return False
-
+    my_cprint("The packages were installed.", "green")
     return True
 
-def check_and_install_dependencies(required_packages: dict[str, str], 
-                                 backend_name: str = "backend",
-                                 interactive: bool = True) -> bool:
-    import sys
-
-    missing_packages = []
-
-    for package, version in required_packages.items():
-        available, current_version = is_package_available(package)
-        if not available:
-            missing_packages.append((package, version))
-        elif current_version != version:
-            my_cprint(f"Warning: {package} version {current_version} found, expected {version}", "yellow")
-
-    if not missing_packages:
-        return True
-
-    if not interactive or not sys.stdin.isatty():
-
-        return False
-
-    return False
 
 def get_platform_info():
     import platform

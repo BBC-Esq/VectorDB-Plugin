@@ -631,12 +631,9 @@ libs = [
     "av==16.0.1",
     "beautifulsoup4==4.14.3",
     "bitsandbytes==0.50.2",
-    "braceexpand==0.1.7",
     "certifi==2026.5.20",
     "cffi==2.0.0",
     "charset-normalizer==3.4.7",
-    "git+https://github.com/BBC-Esq/chatterbox-light@v1.0.1",
-    "chattts==0.2.5",
     "click==8.4.2",
     "colorama==0.4.6",
     "colorclass==2.2.2",
@@ -647,7 +644,6 @@ libs = [
     "curl_cffi==0.15.0",
     "datasets==4.8.5",
     "Deprecated==1.3.1",
-    "diffusers==0.41.0",
     "dill==0.4.1",
     "distro==1.9.0",
     "docopt==0.6.2",
@@ -655,20 +651,14 @@ libs = [
     "easygui==0.98.3",
     "ebcdic==1.1.1",
     "einops==0.8.2",
-    "einx==0.3.0",
-    "encodec==0.1.1",
     "et-xmlfile==2.0.0",
     "extract-msg==0.55.0",
-    "fastcore==1.13.2",
-    "fastprogress==1.0.5",
     "filelock==3.29.0",
-    "frozendict==2.4.7",
     "frozenlist==1.8.0",
     "fsspec[http]==2026.2.0",
     "googleapis-common-protos==1.75.0",
     "greenlet==3.5.1",
     "grpcio==1.81.0",
-    "gTTS==2.5.4",
     "h11==0.16.0",
     "h5py==3.16.0",
     "hf-xet==1.7.0",
@@ -693,7 +683,6 @@ libs = [
     "markdown-it-py==4.2.0",
     "MarkupSafe==3.0.3",
     "mdurl==0.1.2",
-    "ml-dtypes==0.5.4",
     "more-itertools==11.1.0",
     "mpmath==1.3.0",
     "msoffcrypto-tool==6.0.0",
@@ -707,7 +696,6 @@ libs = [
     "numpy==2.3.4",  # HOLD at 2.3.4: numpy 2.4.6 possibly corrupts the heap during large TileDB builds (~1.9M chunks), causing an access violation in _create_tiledb_array (confirmed by bisection). Do not bump until that 2.4 regression is fixed upstream. numba 0.65.1 caps numpy<2.5 regardless.
     "olefile==0.47",
     "oletools==0.60.2",
-    "onnx==1.21.0",
     "openai==2.40.0",
     "openai-whisper==20250625",
     "openpyxl==3.1.5",
@@ -728,7 +716,6 @@ libs = [
     "protobuf==6.33.6",
     "psutil==7.2.2",
     "pyarrow==24.0.0",
-    "pybase16384==0.3.9",
     "pybase64==1.4.2",
     "pycparser==3.0",
     "pydantic==2.13.4",
@@ -751,7 +738,6 @@ libs = [
     "rpds-py==2026.5.1",
     "rich==15.0.0",
     "RTFDE==0.1.2.2",
-    "s3tokenizer==0.3.0",
     "safetensors==0.8.0",
     "scikit-learn==1.9.0",
     "scipy==1.17.1",
@@ -786,13 +772,9 @@ libs = [
     "tzdata==2026.2",
     "tzlocal==5.3.1",
     "urllib3==2.5.0",
-    "vector-quantize-pytorch==1.29.1",
-    "vocos==0.1.0",
     "watchdog==6.0.0",
     "wcwidth==0.7.0",
-    "webdataset==1.0.2",
     "whisper-s2t-reborn==1.8.0",
-    "whisperspeech2>=1.0.0,<2",
     "win-unicode-console==0.5",
     "wrapt==2.2.1",
     "xlrd==2.0.2",
@@ -819,24 +801,46 @@ full_install_libs = [
 BACKEND_DEPENDENCIES = {
     "kyutai": {
         "moshi": "0.2.13",
-        "sphn": "0.2.1"
+        "sphn": "0.2.1",
     },
     "kyutaipocket": {
         "pocket_tts": "2.0.0",
-        "beartype": "0.22.9"
+        "beartype": "0.22.9",
     },
-    "bark": {
-    },
+    "bark": {},
     "whisperspeech": {
+        "whisperspeech2": ">=1.0.0,<2",
+        "fastcore": "1.13.2",
+        "fastprogress": "1.0.5",
+        "webdataset": "1.0.2",
+        "braceexpand": "0.1.7",
+        "vocos": "0.1.0",
+        "encodec": "0.1.1",
     },
     "chattts": {
+        "chattts": "0.2.5",
+        "pybase16384": "0.3.9",
+        "vector-quantize-pytorch": "1.29.1",
+        "einx": "0.3.0",
+        "frozendict": "2.4.7",
+        "vocos": "0.1.0",
+        "encodec": "0.1.1",
     },
     "chatterbox": {
+        "chatterbox-light": "1.0.1",
+        "s3tokenizer": "0.3.0",
+        "onnx": "1.21.0",
+        "ml-dtypes": "0.5.4",
+        "diffusers": "0.41.0",
     },
     "googletts": {
+        "gTTS": "2.5.4",
     },
-    "kokoro": {
-    }
+    "kokoro": {},
+}
+
+BACKEND_PACKAGE_SOURCES = {
+    "chatterbox-light": "git+https://github.com/BBC-Esq/chatterbox-light@v1.0.1",
 }
 
 TTS_BACKENDS = {

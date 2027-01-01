@@ -14,10 +14,8 @@ import yaml
 from tqdm import tqdm
 from transformers import AutoProcessor, BarkModel
 import soundfile as sf
-from gtts import gTTS
-from gtts.tokenizer import pre_processors, tokenizer_cases
 
-from core.utilities import autocast_for, move_modules, my_cprint, quiet_transformers_loading_bars, tts_run_settings
+from core.utilities import autocast_for, backend_packages, move_modules, my_cprint, quiet_transformers_loading_bars, tts_run_settings
 from core.constants import WHISPER_SPEECH_MODELS, PROJECT_ROOT
 from modules.kokoro import split_sentences
 
@@ -444,6 +442,11 @@ class ChatTTSAudio(BaseAudio):
     def __init__(self):
         super().__init__()
 
+        from tools.replace_sourcecode import replace_chattts_file
+
+        if not replace_chattts_file():
+            raise RuntimeError("ChatTTS could not be prepared because one of its files could not be replaced.")
+
         global ChatTTS, num2words
         import ChatTTS
         from num2words import num2words
@@ -580,6 +583,8 @@ class GoogleTTSAudio:
         self.max_silence_ms = max_silence_ms
 
     def run(self, input_text_file):
+        from gtts import gTTS
+
         try:
             with open(input_text_file, 'r', encoding='utf-8') as file:
                 text = file.read()
@@ -619,6 +624,8 @@ class GoogleTTSAudio:
 
     @staticmethod
     def preprocess_text(text):
+        from gtts.tokenizer import pre_processors
+
         text = pre_processors.abbreviations(text)
         text = pre_processors.end_of_line(text)
         text = pre_processors.tone_marks(text)
@@ -680,21 +687,8 @@ class GoogleTTSAudio:
 
 
 class KyutaiAudio(BaseAudio):
-    REQUIRED_PACKAGES = {
-        "moshi": "0.2.13",
-        "sphn": "0.2.0"
-    }
-    
     def __init__(self):
         super().__init__()
-
-        from core.utilities import check_and_install_dependencies
-
-        if not check_and_install_dependencies(
-            self.REQUIRED_PACKAGES, 
-            backend_name="Kyutai"
-        ):
-            raise RuntimeError("Kyutai dependencies not available")
 
         self.load_config('config.yaml', 'kyutai')
         self.initialize_device()
@@ -882,21 +876,8 @@ class KyutaiAudio(BaseAudio):
 
 
 class KyutaiPocketAudio(BaseAudio):
-    REQUIRED_PACKAGES = {
-        "pocket_tts": "2.0.0",
-        "beartype": "0.22.9"
-    }
-
     def __init__(self):
         super().__init__()
-
-        from core.utilities import check_and_install_dependencies
-
-        if not check_and_install_dependencies(
-            self.REQUIRED_PACKAGES,
-            backend_name="Kyutai Pocket"
-        ):
-            raise RuntimeError("Kyutai Pocket dependencies not available")
 
         self.load_config('config.yaml', 'kyutaipocket')
         self.device, self.dtype = resolve_run("kyutaipocket", self.config)
@@ -1016,6 +997,10 @@ def run_tts(config_path, input_text_file):
     with open(config_path, 'r', encoding='utf-8') as file:
         config = yaml.safe_load(file)
         tts_model = config.get('tts', {}).get('model', 'bark')
+
+    missing, _ = backend_packages(tts_model)
+    if missing:
+        raise RuntimeError(f"The {tts_model} backend needs packages that are not installed: {', '.join(missing)}")
 
     if tts_model == 'bark':
         audio_class = BarkAudio()

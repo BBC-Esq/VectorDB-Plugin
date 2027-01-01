@@ -13,8 +13,8 @@ from core.utilities import (
     normalize_text,
     format_citations,
     prepare_long_path,
-    is_package_available,
-    verify_installation,
+    backend_packages,
+    install_backend_packages,
     get_platform_info,
     get_python_version,
     get_embedding_batch_size,
@@ -186,31 +186,77 @@ class TestPrepareLongPath:
         assert "/" not in result or os.name != 'nt'
 
 
-class TestIsPackageAvailable:
+@pytest.fixture
+def voice_packages(monkeypatch):
+    import importlib.metadata
+    import core.constants as constants
 
-    def test_known_package(self):
-        available, ver = is_package_available("pip")
-        assert available is True
-        assert ver != "N/A"
+    installed = {}
 
-    def test_unknown_package(self):
-        available, ver = is_package_available("nonexistent_package_xyz_12345")
-        assert available is False
-        assert ver == "N/A"
+    def version(name):
+        if name not in installed:
+            raise importlib.metadata.PackageNotFoundError(name)
+        return installed[name]
+
+    monkeypatch.setattr(importlib.metadata, "version", version)
+    monkeypatch.setattr(constants, "BACKEND_DEPENDENCIES", {
+        "voice": {"exact": "1.2.0", "ranged": ">=1.0.0,<2", "from-git": "3.0.1"},
+        "plain": {},
+    })
+    monkeypatch.setattr(constants, "BACKEND_PACKAGE_SOURCES", {"from-git": "git+https://example.test/from-git@v3.0.1"})
+    return installed
 
 
-class TestVerifyInstallation:
+class TestBackendPackages:
 
-    def test_correct_version(self):
-        import importlib.metadata
-        pip_version = importlib.metadata.version("pip")
-        assert verify_installation("pip", pip_version) is True
+    def test_nothing_installed(self, voice_packages):
+        assert backend_packages("voice") == (["exact", "ranged", "from-git"], [])
 
-    def test_wrong_version(self):
-        assert verify_installation("pip", "0.0.0") is False
+    def test_everything_current(self, voice_packages):
+        voice_packages.update({"exact": "1.2.0", "ranged": "1.9.4", "from-git": "3.0.1"})
+        assert backend_packages("voice") == ([], [])
 
-    def test_missing_package(self):
-        assert verify_installation("nonexistent_pkg_xyz", "1.0.0") is False
+    def test_wrong_versions_are_outdated(self, voice_packages):
+        voice_packages.update({"exact": "1.1.0", "ranged": "2.0.0", "from-git": "3.0.0"})
+        assert backend_packages("voice") == ([], ["exact", "ranged", "from-git"])
+
+    def test_backend_without_packages(self, voice_packages):
+        assert backend_packages("plain") == ([], [])
+        assert backend_packages("unknown") == ([], [])
+
+
+class TestInstallBackendPackages:
+
+    @pytest.fixture
+    def pip(self, monkeypatch):
+        calls = []
+        result = {"code": 0}
+
+        def run(command, **kwargs):
+            calls.append(command)
+            return utilities.subprocess.CompletedProcess(command, result["code"], "", "no network")
+
+        monkeypatch.setattr(utilities.subprocess, "run", run)
+        return calls, result
+
+    def test_installs_only_what_is_needed_in_one_call(self, voice_packages, pip):
+        voice_packages.update({"exact": "1.1.0", "ranged": "1.5.0"})
+        assert install_backend_packages("voice") is True
+        assert pip[0] == [[sys.executable, "-m", "pip", "install", "--no-deps",
+                           "git+https://example.test/from-git@v3.0.1", "exact==1.2.0"]]
+
+    def test_range_is_passed_to_pip(self, voice_packages, pip):
+        voice_packages.update({"exact": "1.2.0", "from-git": "3.0.1"})
+        install_backend_packages("voice")
+        assert pip[0][0][-1] == "ranged>=1.0.0,<2"
+
+    def test_nothing_to_install(self, voice_packages, pip):
+        assert install_backend_packages("plain") is True
+        assert pip[0] == []
+
+    def test_failure_is_reported(self, voice_packages, pip):
+        pip[1]["code"] = 1
+        assert install_backend_packages("voice") is False
 
 
 class TestPlatformInfo:
