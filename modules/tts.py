@@ -12,7 +12,6 @@ import sounddevice as sd
 import torch
 import yaml
 from tqdm import tqdm
-from transformers import AutoProcessor, BarkModel
 import soundfile as sf
 
 from core.utilities import autocast_for, backend_packages, move_modules, my_cprint, quiet_transformers_loading_bars, tts_run_settings
@@ -304,60 +303,6 @@ class ChatterboxAudio(BaseAudio):
                 del wav
                 torch.cuda.empty_cache()
 
-        self.audio_queue.put(None)
-
-
-class BarkAudio(BaseAudio):
-    def __init__(self):
-        super().__init__()
-        self.load_config('config.yaml', 'bark')
-        self.initialize_device()
-        self.dtype = resolve_run("bark", self.config)[1]
-        self.initialize_model_and_processor()
-
-    def initialize_model_and_processor(self):
-        repository_id = "suno/bark" if self.config['size'] == 'normal' else f"suno/bark-{self.config['size']}"
-
-        self.processor = AutoProcessor.from_pretrained(repository_id, token=False, cache_dir=CACHE_DIR)
-
-        self.model = BarkModel.from_pretrained(
-            repository_id,
-            dtype=self.dtype,
-            cache_dir=CACHE_DIR,
-            token=False
-        )
-        move_modules([self.model], self.device, self.dtype)
-
-        self.model.eval()
-
-        my_cprint(f"Bark model loaded ({str(self.dtype).replace('torch.', '')})", "green")
-
-    @torch.inference_mode()
-    def process_text_to_audio(self, sentences):
-        for sentence in tqdm(sentences, desc="Processing Sentences"):
-            if sentence.strip():
-                print(f"Processing sentence: {sentence}")
-                try:
-                    inputs = self.processor(text=sentence, voice_preset=self.config['speaker'], return_tensors="pt")
-                    inputs = {k: v.to(self.device) if hasattr(v, 'to') else v 
-                            for k, v in inputs.items()}
-
-                    speech_output = self.model.generate(
-                        **inputs,
-                        use_cache=True,
-                        do_sample=True,
-                        pad_token_id=0,
-                    )
-
-                    audio_array = speech_output[0].float().cpu().numpy()
-                    peak = np.max(np.abs(audio_array)) if audio_array.size else 0
-                    if peak:
-                        audio_array = audio_array / peak
-                    audio_array = np.int16(audio_array * 32767)
-                    self.audio_queue.put((audio_array, self.model.generation_config.sample_rate))
-                except Exception as e:
-                    print(f"Exception during audio generation: {str(e)}")
-                    continue
         self.audio_queue.put(None)
 
 
@@ -996,15 +941,13 @@ class KokoroAudio:
 def run_tts(config_path, input_text_file):
     with open(config_path, 'r', encoding='utf-8') as file:
         config = yaml.safe_load(file)
-        tts_model = config.get('tts', {}).get('model', 'bark')
+        tts_model = config.get('tts', {}).get('model', 'kokoro')
 
     missing, _ = backend_packages(tts_model)
     if missing:
         raise RuntimeError(f"The {tts_model} backend needs packages that are not installed: {', '.join(missing)}")
 
-    if tts_model == 'bark':
-        audio_class = BarkAudio()
-    elif tts_model == 'whisperspeech':
+    if tts_model == 'whisperspeech':
         audio_class = WhisperSpeechAudio()
     elif tts_model == 'chattts':
         audio_class = ChatTTSAudio()

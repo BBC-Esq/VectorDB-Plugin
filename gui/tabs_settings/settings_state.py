@@ -46,17 +46,6 @@ KYUTAI_VOICES = {
 }
 
 TTS_SPECS = {
-    "bark": {
-        "label": "Bark",
-        "extras": {
-            "size": {"label": "Model", "options": ["normal", "small"], "default": "small"},
-            "speaker": {
-                "label": "Speaker",
-                "options": [f"v2/en_speaker_{i}" for i in range(10)],
-                "default": "v2/en_speaker_6",
-            },
-        },
-    },
     "whisperspeech": {
         "label": "WhisperSpeech",
         "extras": {
@@ -154,7 +143,7 @@ HELP = {
     "tts.device": "Where the voice model runs. The GPU is much faster but uses video memory that a chat model may also need.",
     "tts.precision": (
         "Half precision uses less video memory than float32. It runs in bfloat16 on RTX 30-series and newer GPUs "
-        "and in float16 on older ones, except Bark, which always uses float16 because it garbled speech in bfloat16. "
+        "and in float16 on older ones. "
         "The card shows the measured speed and memory for each choice."
     ),
     "vision.model": "The model that describes images when they are added to a database.",
@@ -208,7 +197,7 @@ def available_backends():
 
 
 def current_backend(cfg):
-    backend = fallback_if_unavailable((cfg.get("tts") or {}).get("model", "googletts"), TTS_BACKENDS, "googletts")
+    backend = fallback_if_unavailable((cfg.get("tts") or {}).get("model", "kokoro"), TTS_BACKENDS, "kokoro")
     options = available_backends()
     return backend if backend in options else options[0]
 
@@ -249,18 +238,12 @@ def _run_choices(backend, section):
 
 def tts_values(cfg):
     tts_cfg = cfg.get("tts") or {}
-    bark_cfg = cfg.get("bark") or {}
     pocket_cfg = cfg.get("kyutaipocket") or {}
     kokoro_cfg = cfg.get("kokoro") or {}
     kyutai_cfg = cfg.get("kyutai") or {}
     spec = {key: value["extras"] for key, value in TTS_SPECS.items()}
 
     return {
-        "bark": {
-            "size": _pick(bark_cfg.get("size", "small"), spec["bark"]["size"]["options"], "small"),
-            "speaker": _pick(bark_cfg.get("speaker", "v2/en_speaker_6"), spec["bark"]["speaker"]["options"], "v2/en_speaker_6"),
-            **_run_choices("bark", bark_cfg),
-        },
         "whisperspeech": {
             "s2a": _model_key_for_file(WHISPER_SPEECH_MODELS["s2a"], tts_cfg.get("s2a")),
             "t2s": _model_key_for_file(WHISPER_SPEECH_MODELS["t2s"], tts_cfg.get("t2s")),
@@ -288,11 +271,7 @@ def tts_values(cfg):
 def apply_tts(cfg, backend, values):
     tts_cfg = _section(cfg, "tts")
     tts_cfg["model"] = backend
-    if backend == "bark":
-        bark = _section(cfg, "bark")
-        bark["size"] = values["size"]
-        bark["speaker"] = values["speaker"]
-    elif backend == "whisperspeech":
+    if backend == "whisperspeech":
         tts_cfg["s2a"] = WHISPER_SPEECH_MODELS["s2a"][values["s2a"]][0]
         tts_cfg["t2s"] = WHISPER_SPEECH_MODELS["t2s"][values["t2s"]][0]
         if values["speaker"] in WHISPER_SPEECH_SPEAKERS:
@@ -317,7 +296,7 @@ def apply_tts(cfg, backend, values):
         kyutai["voice_display_name"] = values["voice"]
         kyutai["temp"] = 0.6
         kyutai["cfg_coef"] = 2.0
-    if backend in ("bark", "chattts", "chatterbox", "kokoro", "kyutaipocket", "kyutai"):
+    if backend in ("chattts", "chatterbox", "kokoro", "kyutaipocket", "kyutai"):
         section = _section(cfg, backend)
         for name in ("device", "precision"):
             if values.get(name):
@@ -444,10 +423,7 @@ def _precision_control(run):
 
 
 def _tts_card(key, values, run):
-    if key == "bark":
-        small = values["size"] == "small"
-        name, repo, variant = ("Bark Small" if small else "Bark"), ("suno/bark-small" if small else "suno/bark"), values["size"]
-    elif key == "kyutai":
+    if key == "kyutai":
         size = values["model"].split()[0]
         name, repo, variant = f"Kyutai {size}", KYUTAI_MODELS[values["model"]][0], size
     else:

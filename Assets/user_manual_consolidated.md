@@ -462,26 +462,16 @@ Text to speech models (TTS) are large language models that were specifically tra
 voice format.  This program allows you to use TTS models to speak the response that you get after querying the vector database.
 
 ### What text to speech models are availble in this program to use?
-You choose a text-to-speech (TTS) backend within the Settings Tab. The current options are Bark, WhisperSpeech, ChatTTS,
-Chatterbox, Google TTS, Kokoro, Kyutai, and Kyutai Pocket. Bark and WhisperSpeech are GPU-only and produce very high quality speech;
-Bark lets you pick a model size (normal or small) and a speaker voice (such as v2/en_speaker_6, usually the highest quality, or
-v2/en_speaker_9, the only female voice), while WhisperSpeech lets you choose its S2A and T2S models and a speaker. Chatterbox,
+You choose a text-to-speech (TTS) backend within the Settings Tab. The current options are WhisperSpeech, ChatTTS,
+Chatterbox, Google TTS, Kokoro, Kyutai, and Kyutai Pocket. WhisperSpeech is GPU-only, produces very
+high quality speech, and lets you choose its S2A and T2S models and a speaker. Chatterbox,
 ChatTTS, and Kyutai also require a GPU. Kokoro and Kyutai Pocket can run on a CPU or a GPU, and both let you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
 and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, and Google TTS.
 Whichever backend you select is used by the 'Speak' button on each answer in the Query Database Tab.
 
-Kokoro and Bark work right after installation. The other backends need extra packages that are not installed until you use them: the
+Kokoro works right after installation. The other backends need extra packages that are not installed until you use them: the
 first time you click 'Speak' with one selected, the program lists the packages and asks to install them. This requires an Internet
 connection. When the installation finishes, click 'Speak' again.
-
-### What is the Bark text to speech?
-Bark TTS by Suno AI is a fully generative, open-source text-to-audio model that produces highly expressive and realistic speech,
-even capable of non-verbal vocalizations like laughter or sighs. Unlike traditional TTS systems that strictly follow input text,
-Bark can "freestyle," deviating for prosodic expressiveness or ambient cues, which makes it especially useful for creative
-applications like character dialogue, storytelling, and game development. It supports over 100 built-in speaker presets and
-auto-detects more than a dozen languages, although English remains the most polished. Bark uses EnCodec and a GPT-style transformer
-under the hood, trading speed for quality, and typically requires GPU acceleration. Despite its occasional unpredictability, its
-rich emotional output and open MIT license make it a standout for experimental and expressive use cases.
 
 ### What is the WhisperSpeech text to speech?
 WhisperSpeech by Collabora is a cutting-edge open-source project that "reverses" OpenAI's Whisper speech-to-text model to synthesize
@@ -489,7 +479,7 @@ speech from semantic audio tokens, offering an exciting glimpse into the future 
 SPEAR-TTS, WhisperSpeech leverages Whisper’s deep linguistic understanding and language-neutral token representations to build a
 multilingual, speaker-aware system that supports voice cloning and polyglot speech (e.g. the same voice speaking in multiple languages).
 Though still under heavy development, early results show surprisingly natural and expressive audio, particularly given the open
-model’s small size. It’s not yet plug-and-play like Bark or ChatTTS, but its transparency, voice customization potential, and strong
+model’s small size. It’s not yet plug-and-play like ChatTTS, but its transparency, voice customization potential, and strong
 multilingual foundation make it a compelling choice for developers interested in training their own flexible, high-quality TTS pipeline.
 
 ### What is the ChatTTS text to speech?
@@ -497,7 +487,7 @@ ChatTTS is an open-source conversational TTS model specifically designed for dia
 expressive timing, and multi-speaker interactions. Trained on over 100,000 hours of English and Chinese speech, it delivers highly
 realistic and emotionally resonant voices tailored for chatbots and AI companions. Unlike many TTS engines, ChatTTS includes
 conversational structure like speaker turns and can even insert interjections like laughter using special tokens. While it lacks a
-large preset voice library like Bark, it can produce distinct speakers and supports fine-tuning on custom data. In this program it
+large preset voice library, it can produce distinct speakers and supports fine-tuning on custom data. In this program it
 requires a GPU. It runs efficiently on consumer GPUs and offers Python bindings, making it one of the most practical and expressive TTS options for developers aiming to
 build natural, back-and-forth conversational agents in English or Mandarin.
 
@@ -531,8 +521,8 @@ a lightweight version that runs on either a CPU or a GPU and offers its own set 
 Choose Kyutai for the highest quality if you have the VRAM, or Kyutai Pocket for quick, local speech with or without a GPU.
 
 ### Which text to speech backend or models should I use
-It is recommended to experiment with each backend to find the voice you like. In general, Bark and WhisperSpeech produce the
-highest quality results but require a GPU, as do Chatterbox and ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
+It is recommended to experiment with each backend to find the voice you like. In general, WhisperSpeech produces the
+highest quality results but requires a GPU, as do Chatterbox and ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
 makes it a good default, and Kyutai Pocket is also a strong option that runs on either, making it a good choice if you
 do not have a powerful GPU. Kyutai offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
 quality but requires an Internet connection because it uses an online service rather than running locally.

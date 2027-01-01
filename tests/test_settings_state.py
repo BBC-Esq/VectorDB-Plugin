@@ -150,8 +150,8 @@ def test_kyutai_pocket_drops_the_old_int8_setting(sandbox, gpu):
 
 
 def test_gpu_only_choices_are_refused_on_a_cpu(sandbox, cpu):
-    assert "bark" not in ss.available_backends()
-    assert not ss.apply_change("tts.backend", "bark")["ok"]
+    assert "chattts" not in ss.available_backends()
+    assert not ss.apply_change("tts.backend", "chattts")["ok"]
     assert ss.available_vision_models() == ["Liquid-VL - 480M"]
     assert not ss.apply_change("vision.model", "Qwen VL - 7b")["ok"]
     assert ss.build_state()["sections"][1]["fields"][3]["disabled"] is True
@@ -164,7 +164,7 @@ def test_only_google_kokoro_and_pocket_run_without_a_gpu(sandbox, cpu):
     cfg.setdefault("tts", {})["model"] = "chattts"
     (sandbox / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     assert ss.normalize_config() is True
-    assert config(sandbox)["tts"]["model"] == "googletts"
+    assert config(sandbox)["tts"]["model"] == "kokoro"
 
 
 def test_kokoro_runs_on_the_cpu_until_the_gpu_is_chosen(sandbox, gpu):
@@ -237,20 +237,6 @@ def test_kyutai_cards_follow_the_model(sandbox, gpu):
     assert not ss.apply_change("tts.option", {"backend": "kyutai", "name": "precision", "value": "float32"})["ok"]
 
 
-def test_bark_chooses_between_half_and_float32(sandbox, gpu):
-    assert ss.apply_change("tts.backend", "bark")["ok"]
-    bark = tts_backend("bark")
-    assert bark["device"] is None and bark["precision"]["value"] == "half"
-    assert bark["card"]["dtype"] == "float16" and bark["precision"]["hint"] == "Runs in float16 on this GPU"
-    assert bark["card"]["benchmark"] == benchmark("bark", "small", "cuda-float16")
-    assert config(sandbox)["bark"]["precision"] == "half"
-    assert ss.apply_change("tts.option", {"backend": "bark", "name": "precision", "value": "float32"})["ok"]
-    assert ss.apply_change("tts.option", {"backend": "bark", "name": "size", "value": "normal"})["ok"]
-    bark = tts_backend("bark")
-    assert bark["card"]["name"] == "Bark" and bark["card"]["dtype"] == "float32"
-    assert bark["card"]["benchmark"] == benchmark("bark", "normal", "cuda-float32")
-
-
 def test_whisperspeech_stays_in_float16(sandbox, gpu):
     assert ss.apply_change("tts.backend", "whisperspeech")["ok"]
     whisper = tts_backend("whisperspeech")
@@ -287,7 +273,7 @@ def test_kokoro_and_pocket_stay_on_the_cpu_without_a_gpu(sandbox, cpu):
 
 def test_only_gpu_only_tts_cards_say_so(sandbox, gpu):
     marked = {b["key"] for b in ss.build_state()["tts"]["backends"] if b["card"]["requires_cuda"]}
-    assert marked == {"bark", "whisperspeech", "chattts", "chatterbox", "kyutai"}
+    assert marked == {"whisperspeech", "chattts", "chatterbox", "kyutai"}
 
 
 def test_kyutai_settings_saved_under_the_old_labels_still_load(sandbox, gpu):
@@ -300,7 +286,6 @@ def test_kyutai_settings_saved_under_the_old_labels_still_load(sandbox, gpu):
 def test_every_tts_choice_has_a_benchmark():
     variants = {
         "kyutai": [model.split()[0] for model in ss.KYUTAI_MODELS],
-        "bark": ss.TTS_SPECS["bark"]["extras"]["size"]["options"],
         "whisperspeech": [f"{s2a}+{t2s}" for s2a in ss.WHISPER_SPEECH_MODELS["s2a"] for t2s in ss.WHISPER_SPEECH_MODELS["t2s"]],
     }
     for backend, info in ss.TTS_BACKENDS.items():
@@ -310,7 +295,7 @@ def test_every_tts_choice_has_a_benchmark():
                 if device == "cpu":
                     runs.add("cpu-float32")
                 elif precision == "half":
-                    runs.update({f"cuda-{info['half_dtype']}"} if info.get("half_dtype") else {"cuda-bfloat16", "cuda-float16"})
+                    runs.update({"cuda-bfloat16", "cuda-float16"})
                 else:
                     runs.add(f"cuda-{precision}")
         for variant in variants.get(backend, [""]) if runs else []:
@@ -330,10 +315,18 @@ def test_normalize_writes_only_when_something_changes(sandbox, gpu):
 
 def test_normalize_falls_back_from_gpu_only_backends(sandbox, cpu):
     cfg = config(sandbox)
-    cfg.setdefault("tts", {})["model"] = "bark"
+    cfg.setdefault("tts", {})["model"] = "chattts"
     (sandbox / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     assert ss.normalize_config() is True
-    assert config(sandbox)["tts"]["model"] == "googletts"
+    assert config(sandbox)["tts"]["model"] == "kokoro"
+
+
+def test_normalize_replaces_a_removed_backend_with_a_local_one(sandbox, gpu):
+    cfg = config(sandbox)
+    cfg.setdefault("tts", {})["model"] = "bark"
+    save(sandbox, cfg)
+    assert ss.normalize_config() is True
+    assert config(sandbox)["tts"]["model"] == "kokoro"
 
 
 def test_an_unreadable_config_is_reported_not_overwritten(sandbox, gpu):

@@ -4,7 +4,7 @@
   const { ICONS, esc, fmt, $ } = VDB;
 
   const SAVED_MS = 1800;
-  const TWO_COLUMN_TTS = new Set(["bark", "whisperspeech", "kokoro", "kyutaipocket"]);
+  const TWO_COLUMN_TTS = new Set(["whisperspeech", "kokoro", "kyutaipocket"]);
   const HINTED_FIELDS = new Set(["create.chunk_size", "create.chunk_overlap", "create.half"]);
 
   let state = null;
