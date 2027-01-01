@@ -9,6 +9,9 @@ import time
 import unicodedata
 from pathlib import Path
 
+from core.native_preload import preload_native_libraries
+preload_native_libraries()
+
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 os.chdir(Path(__file__).resolve().parent)
+os.environ['USE_HUB_KERNELS'] = 'NO'
 
 import multiprocessing
 multiprocessing.set_start_method('spawn', force=True)

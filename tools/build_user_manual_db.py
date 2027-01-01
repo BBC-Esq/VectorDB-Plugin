@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+os.environ["USE_HUB_KERNELS"] = "NO"
 
 ASSETS = PROJECT_ROOT / "Assets"
 CONSOLIDATED_MD = ASSETS / "user_manual_consolidated.md"

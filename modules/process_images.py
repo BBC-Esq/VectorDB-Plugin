@@ -7,6 +7,9 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from core.native_preload import preload_native_libraries
+preload_native_libraries()
+
 import numpy as np
 import torch
 import yaml

@@ -7,6 +7,9 @@ from pathlib import Path
 
 os.environ.setdefault("KMP_BLOCKTIME", "0")
 
+from core.native_preload import preload_native_libraries
+preload_native_libraries()
+
 import torch
 from PIL import Image
 
