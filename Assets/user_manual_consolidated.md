@@ -41,7 +41,7 @@ newer; with an older driver the program runs in CPU-only mode until you update i
 GPU, run "python setup_windows.py --force-cpu" instead. In CPU-only mode the program hides models that are too large or too slow to
 run on a CPU. You can still use the local chat models LiquidAI .35b, .7b, and 1.2b, Qwen 3 0.6b, 1.7b, and 4b, Granite 3b, and
 Gemma 3 4b; the Liquid-VL 480M vision model; every embedding model except the 4B and 8B versions of Qwen3-Embedding and
-Octen-Embedding and the 4B version of F2LLM; all float32 whisper models; and the Kokoro, Kyutai Pocket, ChatTTS, and Google TTS
+Octen-Embedding and the 4B version of F2LLM; all float32 whisper models; and the Kokoro, Kyutai Pocket, and Google TTS
 text to speech backends. The
 Half precision switch in the Settings Tab is greyed out because half precision only helps on a GPU. Everything runs more
 slowly than on a GPU, so smaller models
@@ -465,10 +465,9 @@ voice format.  This program allows you to use TTS models to speak the response t
 You choose a text-to-speech (TTS) backend within the Settings Tab. The current options are Bark, WhisperSpeech, ChatTTS,
 Chatterbox, Google TTS, Kokoro, Kyutai, and Kyutai Pocket. Bark and WhisperSpeech are GPU-only and produce very high quality speech;
 Bark lets you pick a model size (normal or small) and a speaker voice (such as v2/en_speaker_6, usually the highest quality, or
-v2/en_speaker_9, the only female voice), while WhisperSpeech lets you choose its S2A and T2S models and a speaker. Chatterbox and
-Kyutai (GPU) also require a GPU. Kokoro, ChatTTS, and Kyutai Pocket can run on a CPU or a GPU; Kokoro lets you choose a voice and
-a Slow, Medium, or Fast speed. Google TTS is the lightest option but is not local -- it connects to a free online Google service
-and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, ChatTTS, and Google TTS.
+v2/en_speaker_9, the only female voice), while WhisperSpeech lets you choose its S2A and T2S models and a speaker. Chatterbox,
+ChatTTS, and Kyutai also require a GPU. Kokoro and Kyutai Pocket can run on a CPU or a GPU, and both let you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
+and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, and Google TTS.
 Whichever backend you select is used by the 'Speak' button on each answer in the Query Database Tab.
 
 Kokoro and Bark work right after installation. The other backends need extra packages that are not installed until you use them: the
@@ -498,8 +497,8 @@ ChatTTS is an open-source conversational TTS model specifically designed for dia
 expressive timing, and multi-speaker interactions. Trained on over 100,000 hours of English and Chinese speech, it delivers highly
 realistic and emotionally resonant voices tailored for chatbots and AI companions. Unlike many TTS engines, ChatTTS includes
 conversational structure like speaker turns and can even insert interjections like laughter using special tokens. While it lacks a
-large preset voice library like Bark, it can produce distinct speakers and supports fine-tuning on custom data. It runs efficiently
-on consumer GPUs, can also run more slowly on a CPU, and offers Python bindings, making it one of the most practical and expressive TTS options for developers aiming to
+large preset voice library like Bark, it can produce distinct speakers and supports fine-tuning on custom data. In this program it
+requires a GPU. It runs efficiently on consumer GPUs and offers Python bindings, making it one of the most practical and expressive TTS options for developers aiming to
 build natural, back-and-forth conversational agents in English or Mandarin.
 
 ### What is the Kokoro text to speech?
@@ -507,7 +506,7 @@ Kokoro is a remarkably lightweight open-source text-to-speech model with only 82
 architecture and released under the permissive Apache-2.0 license. Despite its tiny size it produces very natural, high-quality
 speech, has consistently ranked at or near the top of community text-to-speech leaderboards, and runs quickly even on a CPU. In
 this program, Kokoro is the voice of the Ask Jeeves help assistant, and you can also select it in the Settings Tab as the backend
-for the 'Speak' button in the Query Database Tab, where you can pick its voice and a Slow, Medium, or Fast speed. The setup
+for the 'Speak' button in the Query Database Tab, where you can pick its voice. The setup
 script downloads Kokoro during installation, and if it is ever missing the program offers to download it again.
 
 ### What is the Chatterbox text to speech?
@@ -525,19 +524,17 @@ it is a good choice on machines without a capable GPU, as long as you are comfor
 service. It provides a generous free tier suitable for typical personal use.
 
 ### What is the Kyutai text to speech?
-Kyutai is a newer family of text-to-speech models offered in two forms. 'Kyutai (GPU)' is the full version and lets you choose
+Kyutai is a newer family of text-to-speech models offered in two forms. 'Kyutai' is the full version, requires a GPU, and lets you choose
 between a 1.6B model (English and French, roughly 4.2 GB of VRAM) and a smaller 0.75B model (English, roughly 2 GB of VRAM), along
-with a selection of expressive named voices such as 'Happy Male,' 'Fast Female,' and 'Enunciated Female.' 'Kyutai Pocket (CPU)' is
-a lightweight, CPU-friendly version that runs without a GPU and offers its own set of named voices (such as 'alba' and 'anna'); it
-also has an optional int8 quantization checkbox that the developers say substantially reduces RAM use and speeds up inference with
-no measurable loss in quality. Choose Kyutai (GPU) for the highest quality if you have the VRAM, or Kyutai Pocket for quick, local
-speech on the CPU.
+with a selection of expressive named voices such as 'Happy Male,' 'Fast Female,' and 'Enunciated Female.' 'Kyutai Pocket' is
+a lightweight version that runs on either a CPU or a GPU and offers its own set of named voices (such as 'alba' and 'anna').
+Choose Kyutai for the highest quality if you have the VRAM, or Kyutai Pocket for quick, local speech with or without a GPU.
 
 ### Which text to speech backend or models should I use
 It is recommended to experiment with each backend to find the voice you like. In general, Bark and WhisperSpeech produce the
-highest quality results but require a GPU, as does Chatterbox. Kokoro is fast and natural sounding on either a CPU or a GPU, which
-makes it a good default, and ChatTTS and Kyutai Pocket are also strong options that run on either, making them a good choice if you
-do not have a powerful GPU. Kyutai (GPU) offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
+highest quality results but require a GPU, as do Chatterbox and ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
+makes it a good default, and Kyutai Pocket is also a strong option that runs on either, making it a good choice if you
+do not have a powerful GPU. Kyutai offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
 quality but requires an Internet connection because it uses an online service rather than running locally.
 
 ### Can I back up or restore my databases and are they backed up automatically
