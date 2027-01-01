@@ -68,7 +68,6 @@ TTS_SPECS = {
         },
     },
     "chattts": {"label": "ChatTTS", "extras": {}},
-    "chatterbox": {"label": "Chatterbox", "extras": {}},
     "googletts": {"label": "Google TTS", "extras": {}},
     "kokoro": {
         "label": "Kokoro",
@@ -94,7 +93,6 @@ TTS_SPECS = {
 TTS_CARDS = {
     "whisperspeech": {"name": "WhisperSpeech", "repo": "WhisperSpeech/WhisperSpeech"},
     "chattts": {"name": "ChatTTS", "repo": "2Noise/ChatTTS"},
-    "chatterbox": {"name": "Chatterbox", "repo": "ResembleAI/chatterbox"},
     "googletts": {"name": "Google TTS"},
     "kokoro": {"name": "Kokoro", "repo": "ctranslate2-4you/Kokoro-82M-light"},
     "kyutaipocket": {"name": "Kyutai Pocket", "repo": "kyutai/pocket-tts"},
@@ -250,7 +248,6 @@ def tts_values(cfg):
             "speaker": _pick(tts_cfg.get("speaker"), WHISPER_SPEECH_SPEAKERS, WHISPER_SPEECH_SPEAKERS[0]),
         },
         "chattts": _run_choices("chattts", cfg.get("chattts") or {}),
-        "chatterbox": _run_choices("chatterbox", cfg.get("chatterbox") or {}),
         "googletts": {},
         "kokoro": {
             "voice": _pick(kokoro_cfg.get("voice", "bm_george"), KOKORO_VOICES, "bm_george"),
@@ -296,7 +293,7 @@ def apply_tts(cfg, backend, values):
         kyutai["voice_display_name"] = values["voice"]
         kyutai["temp"] = 0.6
         kyutai["cfg_coef"] = 2.0
-    if backend in ("chattts", "chatterbox", "kokoro", "kyutaipocket", "kyutai"):
+    if backend in ("chattts", "kokoro", "kyutaipocket", "kyutai"):
         section = _section(cfg, backend)
         for name in ("device", "precision"):
             if values.get(name):

@@ -45,12 +45,11 @@ def _version_specifier(wanted: str) -> str:
 
 
 def install_backend_packages(backend_name: str) -> bool:
-    from core.constants import BACKEND_DEPENDENCIES, BACKEND_PACKAGE_SOURCES
+    from core.constants import BACKEND_DEPENDENCIES
 
     missing, outdated = backend_packages(backend_name)
     wanted = BACKEND_DEPENDENCIES.get(backend_name, {})
-    requirements = [BACKEND_PACKAGE_SOURCES.get(package) or f"{package}{_version_specifier(wanted[package])}"
-                    for package in missing + outdated]
+    requirements = [f"{package}{_version_specifier(wanted[package])}" for package in missing + outdated]
     if not requirements:
         return True
 

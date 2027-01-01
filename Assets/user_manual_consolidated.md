@@ -463,9 +463,9 @@ voice format.  This program allows you to use TTS models to speak the response t
 
 ### What text to speech models are availble in this program to use?
 You choose a text-to-speech (TTS) backend within the Settings Tab. The current options are WhisperSpeech, ChatTTS,
-Chatterbox, Google TTS, Kokoro, Kyutai, and Kyutai Pocket. WhisperSpeech is GPU-only, produces very
-high quality speech, and lets you choose its S2A and T2S models and a speaker. Chatterbox,
-ChatTTS, and Kyutai also require a GPU. Kokoro and Kyutai Pocket can run on a CPU or a GPU, and both let you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
+Google TTS, Kokoro, Kyutai, and Kyutai Pocket. WhisperSpeech is GPU-only, produces very
+high quality speech, and lets you choose its S2A and T2S models and a speaker.
+ChatTTS and Kyutai also require a GPU. Kokoro and Kyutai Pocket can run on a CPU or a GPU, and both let you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
 and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, and Google TTS.
 Whichever backend you select is used by the 'Speak' button on each answer in the Query Database Tab.
 
@@ -499,13 +499,6 @@ this program, Kokoro is the voice of the Ask Jeeves help assistant, and you can 
 for the 'Speak' button in the Query Database Tab, where you can pick its voice. The setup
 script downloads Kokoro during installation, and if it is ever missing the program offers to download it again.
 
-### What is the Chatterbox text to speech?
-Chatterbox, developed by Resemble AI, is an open-source text-to-speech model released under the permissive MIT license. Its
-standout features include zero-shot voice cloning -- mimicking a voice from just a few seconds of reference audio -- and emotion-
-exaggeration control. Its alignment-informed inference produces ultra-stable, natural-sounding speech, making it well suited to
-real-time uses like voice assistants. In blind evaluations it has been preferred over some proprietary models such as ElevenLabs.
-Within this program it requires a supported NVIDIA GPU, so it is not offered in CPU-only mode.
-
 ### What is the Google TTS text to speech?
 Google TTS offers industry-leading neural speech synthesis via a cloud API, producing ultra-clear, stable voices across many
 languages. It is not open-source and is not run locally -- instead this program connects to a free online Google service, which
@@ -522,7 +515,7 @@ Choose Kyutai for the highest quality if you have the VRAM, or Kyutai Pocket for
 
 ### Which text to speech backend or models should I use
 It is recommended to experiment with each backend to find the voice you like. In general, WhisperSpeech produces the
-highest quality results but requires a GPU, as do Chatterbox and ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
+highest quality results but requires a GPU, as does ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
 makes it a good default, and Kyutai Pocket is also a strong option that runs on either, making it a good choice if you
 do not have a powerful GPU. Kyutai offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
 quality but requires an Internet connection because it uses an online service rather than running locally.

@@ -11,8 +11,6 @@ Platform_Info:
 Supported_CTranslate2_Quantizations:
   CPU:
   GPU:
-chatterbox:
-  device: auto
 created_databases: {}
 database:
   chunk_overlap: 250

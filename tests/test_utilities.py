@@ -200,25 +200,24 @@ def voice_packages(monkeypatch):
 
     monkeypatch.setattr(importlib.metadata, "version", version)
     monkeypatch.setattr(constants, "BACKEND_DEPENDENCIES", {
-        "voice": {"exact": "1.2.0", "ranged": ">=1.0.0,<2", "from-git": "3.0.1"},
+        "voice": {"exact": "1.2.0", "ranged": ">=1.0.0,<2", "another": "3.0.1"},
         "plain": {},
     })
-    monkeypatch.setattr(constants, "BACKEND_PACKAGE_SOURCES", {"from-git": "git+https://example.test/from-git@v3.0.1"})
     return installed
 
 
 class TestBackendPackages:
 
     def test_nothing_installed(self, voice_packages):
-        assert backend_packages("voice") == (["exact", "ranged", "from-git"], [])
+        assert backend_packages("voice") == (["exact", "ranged", "another"], [])
 
     def test_everything_current(self, voice_packages):
-        voice_packages.update({"exact": "1.2.0", "ranged": "1.9.4", "from-git": "3.0.1"})
+        voice_packages.update({"exact": "1.2.0", "ranged": "1.9.4", "another": "3.0.1"})
         assert backend_packages("voice") == ([], [])
 
     def test_wrong_versions_are_outdated(self, voice_packages):
-        voice_packages.update({"exact": "1.1.0", "ranged": "2.0.0", "from-git": "3.0.0"})
-        assert backend_packages("voice") == ([], ["exact", "ranged", "from-git"])
+        voice_packages.update({"exact": "1.1.0", "ranged": "2.0.0", "another": "3.0.0"})
+        assert backend_packages("voice") == ([], ["exact", "ranged", "another"])
 
     def test_backend_without_packages(self, voice_packages):
         assert backend_packages("plain") == ([], [])
@@ -243,10 +242,10 @@ class TestInstallBackendPackages:
         voice_packages.update({"exact": "1.1.0", "ranged": "1.5.0"})
         assert install_backend_packages("voice") is True
         assert pip[0] == [[sys.executable, "-m", "pip", "install", "--no-deps",
-                           "git+https://example.test/from-git@v3.0.1", "exact==1.2.0"]]
+                           "another==3.0.1", "exact==1.2.0"]]
 
     def test_range_is_passed_to_pip(self, voice_packages, pip):
-        voice_packages.update({"exact": "1.2.0", "from-git": "3.0.1"})
+        voice_packages.update({"exact": "1.2.0", "another": "3.0.1"})
         install_backend_packages("voice")
         assert pip[0][0][-1] == "ranged>=1.0.0,<2"
 
@@ -364,7 +363,7 @@ class TestTtsRunSettings:
     def test_defaults_on_a_gpu(self, gpu):
         assert self.run("kokoro") == ("cpu", "float32")
         assert self.run("kyutaipocket") == ("cuda", "bfloat16")
-        for backend in ("kyutai", "chattts", "chatterbox"):
+        for backend in ("kyutai", "chattts"):
             assert self.run(backend) == ("cuda", "bfloat16")
         assert self.run("whisperspeech") == ("cuda", "float16")
         assert self.run("googletts") == (None, None)
@@ -372,7 +371,7 @@ class TestTtsRunSettings:
     def test_half_precision_falls_back_to_float16(self, older_gpu):
         assert self.run("kyutaipocket") == ("cuda", "float16")
         assert self.run("kokoro", device="cuda") == ("cuda", "float16")
-        assert self.run("chatterbox", precision="float32") == ("cuda", "float32")
+        assert self.run("chattts", precision="float32") == ("cuda", "float32")
 
     def test_saved_choices_are_used_when_valid(self, gpu):
         assert self.run("kokoro", device="cuda", precision="float32") == ("cuda", "float32")
@@ -387,7 +386,7 @@ class TestTtsRunSettings:
         assert self.run("kokoro", device="cuda", precision="half") == ("cpu", "float32")
         assert self.run("kyutaipocket") == ("cpu", "float32")
         assert utilities.tts_run_settings("kyutaipocket")["devices"] == ["cpu"]
-        for backend in ("kyutai", "chattts", "chatterbox", "whisperspeech"):
+        for backend in ("kyutai", "chattts", "whisperspeech"):
             assert self.run(backend) == (None, None)
 
     def test_autocast_only_for_half_precision_on_a_gpu(self):

@@ -180,10 +180,3 @@ class TestTtsPackages:
         for packages in BACKEND_DEPENDENCIES.values():
             for name, version in packages.items():
                 assert versions.setdefault(name, version) == version
-
-    def test_sources_match_the_listed_version(self):
-        from core.constants import BACKEND_DEPENDENCIES, BACKEND_PACKAGE_SOURCES
-
-        listed = {name: version for packages in BACKEND_DEPENDENCIES.values() for name, version in packages.items()}
-        for name, source in BACKEND_PACKAGE_SOURCES.items():
-            assert source.endswith(f"@v{listed[name]}")

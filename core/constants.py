@@ -830,21 +830,10 @@ BACKEND_DEPENDENCIES = {
         "vocos": "0.1.0",
         "encodec": "0.1.1",
     },
-    "chatterbox": {
-        "chatterbox-light": "1.0.1",
-        "s3tokenizer": "0.3.0",
-        "onnx": "1.21.0",
-        "ml-dtypes": "0.5.4",
-        "diffusers": "0.44.0",
-    },
     "googletts": {
         "gTTS": "2.5.4",
     },
     "kokoro": {},
-}
-
-BACKEND_PACKAGE_SOURCES = {
-    "chatterbox-light": "git+https://github.com/BBC-Esq/chatterbox-light@v1.0.1",
 }
 
 TTS_BACKENDS = {
@@ -852,7 +841,6 @@ TTS_BACKENDS = {
     "kokoro": {"requires_cuda": False, "devices": ["cpu", "cuda"], "default_device": "cpu", "precisions": ["half", "float32"]},
     "kyutaipocket": {"requires_cuda": False, "devices": ["cpu", "cuda"], "default_device": "cuda", "precisions": ["half"]},
     "chattts": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["half", "float32"]},
-    "chatterbox": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["half", "float32"]},
     "whisperspeech": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["float16"]},
     "kyutai": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["half"]},
 }
@@ -1676,13 +1664,6 @@ TTS_BENCHMARKS = {
             "cuda-bfloat16": {"speed": 2.15, "chars_per_second": 38.2, "first_audio": 2.28, "memory_mb": 1619},
             "cuda-float16": {"speed": 2.18, "chars_per_second": 38.5, "first_audio": 2.44, "memory_mb": 1622},
             "cuda-float32": {"speed": 2.45, "chars_per_second": 43.5, "first_audio": 2.2, "memory_mb": 1717},
-        },
-    },
-    "chatterbox": {
-        "": {
-            "cuda-bfloat16": {"speed": 1.73, "chars_per_second": 32.8, "first_audio": 3.13, "memory_mb": 2282},
-            "cuda-float16": {"speed": 1.71, "chars_per_second": 32.0, "first_audio": 3.13, "memory_mb": 2241},
-            "cuda-float32": {"speed": 1.76, "chars_per_second": 32.9, "first_audio": 3.01, "memory_mb": 3885},
         },
     },
     "whisperspeech": {

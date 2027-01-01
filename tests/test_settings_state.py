@@ -211,16 +211,15 @@ def test_pocket_and_kyutai_ignore_a_saved_float32_choice(sandbox, gpu):
     assert "precision" not in config(sandbox)["kyutaipocket"]
 
 
-@pytest.mark.parametrize("backend", ["chattts", "chatterbox"])
-def test_gpu_only_backends_choose_between_half_and_float32(sandbox, gpu, backend):
-    assert ss.apply_change("tts.backend", backend)["ok"]
-    state = tts_backend(backend)
+def test_chattts_chooses_between_half_and_float32(sandbox, gpu):
+    assert ss.apply_change("tts.backend", "chattts")["ok"]
+    state = tts_backend("chattts")
     assert state["device"] is None and state["precision"]["value"] == "half"
-    assert state["card"]["benchmark"] == benchmark(backend, "", "cuda-bfloat16")
-    assert config(sandbox)[backend]["precision"] == "half"
-    assert ss.apply_change("tts.option", {"backend": backend, "name": "precision", "value": "float32"})["ok"]
-    assert tts_backend(backend)["card"]["benchmark"] == benchmark(backend, "", "cuda-float32")
-    assert not ss.apply_change("tts.option", {"backend": backend, "name": "device", "value": "cpu"})["ok"]
+    assert state["card"]["benchmark"] == benchmark("chattts", "", "cuda-bfloat16")
+    assert config(sandbox)["chattts"]["precision"] == "half"
+    assert ss.apply_change("tts.option", {"backend": "chattts", "name": "precision", "value": "float32"})["ok"]
+    assert tts_backend("chattts")["card"]["benchmark"] == benchmark("chattts", "", "cuda-float32")
+    assert not ss.apply_change("tts.option", {"backend": "chattts", "name": "device", "value": "cpu"})["ok"]
 
 
 def test_kyutai_cards_follow_the_model(sandbox, gpu):
@@ -273,7 +272,7 @@ def test_kokoro_and_pocket_stay_on_the_cpu_without_a_gpu(sandbox, cpu):
 
 def test_only_gpu_only_tts_cards_say_so(sandbox, gpu):
     marked = {b["key"] for b in ss.build_state()["tts"]["backends"] if b["card"]["requires_cuda"]}
-    assert marked == {"whisperspeech", "chattts", "chatterbox", "kyutai"}
+    assert marked == {"whisperspeech", "chattts", "kyutai"}
 
 
 def test_kyutai_settings_saved_under_the_old_labels_still_load(sandbox, gpu):
@@ -323,7 +322,7 @@ def test_normalize_falls_back_from_gpu_only_backends(sandbox, cpu):
 
 def test_normalize_replaces_a_removed_backend_with_a_local_one(sandbox, gpu):
     cfg = config(sandbox)
-    cfg.setdefault("tts", {})["model"] = "bark"
+    cfg.setdefault("tts", {})["model"] = "chatterbox"
     save(sandbox, cfg)
     assert ss.normalize_config() is True
     assert config(sandbox)["tts"]["model"] == "kokoro"
