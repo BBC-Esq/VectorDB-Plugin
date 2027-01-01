@@ -139,16 +139,6 @@ def test_tts_backends_write_the_same_keys_as_before(sandbox, gpu):
     assert not ss.apply_change("tts.option", {"backend": "kokoro", "name": "voice", "value": "af"})["ok"]
 
 
-def test_kyutai_pocket_drops_the_old_int8_setting(sandbox, gpu):
-    cfg = config(sandbox)
-    cfg["kyutaipocket"] = {"voice": "alba", "quantize": True}
-    (sandbox / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
-    assert ss.apply_change("tts.backend", "kyutaipocket")["ok"]
-    assert "quantize" not in config(sandbox)["kyutaipocket"]
-    assert "toggles" not in tts_backend("kyutaipocket")
-    assert not ss.apply_change("tts.option", {"backend": "kyutaipocket", "name": "quantize", "value": True})["ok"]
-
-
 def test_gpu_only_choices_are_refused_on_a_cpu(sandbox, cpu):
     assert "chattts" not in ss.available_backends()
     assert not ss.apply_change("tts.backend", "chattts")["ok"]
@@ -157,8 +147,8 @@ def test_gpu_only_choices_are_refused_on_a_cpu(sandbox, cpu):
     assert ss.build_state()["sections"][1]["fields"][3]["disabled"] is True
 
 
-def test_only_google_kokoro_and_pocket_run_without_a_gpu(sandbox, cpu):
-    assert ss.available_backends() == ["googletts", "kokoro", "kyutaipocket"]
+def test_only_google_and_kokoro_run_without_a_gpu(sandbox, cpu):
+    assert ss.available_backends() == ["googletts", "kokoro"]
     assert not ss.apply_change("tts.backend", "chattts")["ok"]
     cfg = config(sandbox)
     cfg.setdefault("tts", {})["model"] = "chattts"
@@ -186,29 +176,13 @@ def test_kokoro_runs_on_the_cpu_until_the_gpu_is_chosen(sandbox, gpu):
     assert (saved["device"], saved["precision"]) == ("cuda", "float32")
 
 
-def test_kyutai_pocket_always_runs_in_half_precision_on_the_gpu(sandbox, gpu):
-    assert ss.apply_change("tts.backend", "kyutaipocket")["ok"]
-    pocket = tts_backend("kyutaipocket")
-    assert pocket["device"]["value"] == "cuda" and pocket["precision"] is None
-    assert pocket["card"]["dtype"] == "bfloat16"
-    assert pocket["card"]["benchmark"] == benchmark("kyutaipocket", "", "cuda-bfloat16")
-    saved = config(sandbox)["kyutaipocket"]
-    assert saved["device"] == "cuda" and "precision" not in saved
-    assert not ss.apply_change("tts.option", {"backend": "kyutaipocket", "name": "precision", "value": "float32"})["ok"]
-
-    assert ss.apply_change("tts.option", {"backend": "kyutaipocket", "name": "device", "value": "cpu"})["ok"]
-    assert tts_backend("kyutaipocket")["card"]["benchmark"] == benchmark("kyutaipocket", "", "cpu-float32")
-
-
-def test_pocket_and_kyutai_ignore_a_saved_float32_choice(sandbox, gpu):
+def test_kyutai_ignores_a_saved_float32_choice(sandbox, gpu):
     cfg = config(sandbox)
-    cfg["kyutaipocket"] = {"device": "cuda", "precision": "float32", "voice": "alba"}
     cfg["kyutai"] = {"precision": "float32"}
     save(sandbox, cfg)
-    assert tts_backend("kyutaipocket")["card"]["dtype"] == "bfloat16"
     assert tts_backend("kyutai")["card"]["dtype"] == "bfloat16"
-    assert ss.apply_change("tts.backend", "kyutaipocket")["ok"]
-    assert "precision" not in config(sandbox)["kyutaipocket"]
+    assert ss.apply_change("tts.backend", "kyutai")["ok"]
+    assert "precision" not in config(sandbox)["kyutai"]
 
 
 def test_chattts_chooses_between_half_and_float32(sandbox, gpu):
@@ -247,27 +221,22 @@ def test_whisperspeech_stays_in_float16(sandbox, gpu):
 
 def test_half_precision_uses_float16_on_gpus_without_bfloat16(sandbox, gpu, monkeypatch):
     monkeypatch.setattr(utilities, "has_bfloat16_support", lambda: False)
-    assert ss.apply_change("tts.backend", "kyutaipocket")["ok"]
-    pocket = tts_backend("kyutaipocket")
-    assert pocket["card"]["dtype"] == "float16"
-    assert pocket["card"]["benchmark"] == benchmark("kyutaipocket", "", "cuda-float16")
+    assert ss.apply_change("tts.backend", "chattts")["ok"]
+    chattts = tts_backend("chattts")
+    assert chattts["card"]["dtype"] == "float16"
+    assert chattts["card"]["benchmark"] == benchmark("chattts", "", "cuda-float16")
     assert tts_backend("kyutai")["card"]["dtype"] == "float16"
     assert ss.apply_change("tts.backend", "kokoro")["ok"]
     assert ss.apply_change("tts.option", {"backend": "kokoro", "name": "device", "value": "cuda"})["ok"]
     assert "float16" in tts_backend("kokoro")["precision"]["hint"]
 
 
-def test_kokoro_and_pocket_stay_on_the_cpu_without_a_gpu(sandbox, cpu):
+def test_kokoro_stays_on_the_cpu_without_a_gpu(sandbox, cpu):
     kokoro = tts_backend("kokoro")
     assert kokoro["device"]["value"] == "cpu"
     assert next(o for o in kokoro["device"]["options"] if o["value"] == "cuda")["disabled"]
     assert kokoro["card"]["benchmark"] == benchmark("kokoro", "", "cpu-float32")
     assert not ss.apply_change("tts.option", {"backend": "kokoro", "name": "device", "value": "cuda"})["ok"]
-
-    assert ss.apply_change("tts.backend", "kyutaipocket")["ok"]
-    pocket = tts_backend("kyutaipocket")
-    assert (pocket["device"]["value"], pocket["card"]["dtype"]) == ("cpu", "float32")
-    assert pocket["card"]["benchmark"] == benchmark("kyutaipocket", "", "cpu-float32")
 
 
 def test_only_gpu_only_tts_cards_say_so(sandbox, gpu):
@@ -322,7 +291,7 @@ def test_normalize_falls_back_from_gpu_only_backends(sandbox, cpu):
 
 def test_normalize_replaces_a_removed_backend_with_a_local_one(sandbox, gpu):
     cfg = config(sandbox)
-    cfg.setdefault("tts", {})["model"] = "chatterbox"
+    cfg.setdefault("tts", {})["model"] = "kyutaipocket"
     save(sandbox, cfg)
     assert ss.normalize_config() is True
     assert config(sandbox)["tts"]["model"] == "kokoro"

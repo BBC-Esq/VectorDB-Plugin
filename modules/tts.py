@@ -1,4 +1,3 @@
-import functools
 import queue
 import re
 import threading
@@ -32,25 +31,6 @@ def resolve_run(backend, section):
 
 def half_precision(device, dtype):
     return device == "cuda" and dtype in (torch.float16, torch.bfloat16)
-
-
-# Workaround: pocket-tts generates and decodes audio in its own threads and starts its streaming states in float32,
-# so half precision runs under autocast inside those threads. Remove if pocket-tts gains its own half-precision support.
-def _run_pocket_threads_under_autocast(dtype):
-    from pocket_tts.models.tts_model import TTSModel
-
-    for name in ("_autoregressive_generation", "_decode_audio_worker"):
-        original = getattr(TTSModel, name)
-        if getattr(original, "autocast", False):
-            continue
-
-        @functools.wraps(original)
-        def wrapper(*args, _original=original, **kwargs):
-            with torch.autocast("cuda", dtype=dtype):
-                return _original(*args, **kwargs)
-
-        wrapper.autocast = True
-        setattr(TTSModel, name, wrapper)
 
 
 # Workaround: PyTorch has no complex bfloat16 math and only experimental complex float16, so Vocos' ISTFT head stays
@@ -679,92 +659,6 @@ class KyutaiAudio(BaseAudio):
         self.audio_queue.put(None)
 
 
-class KyutaiPocketAudio(BaseAudio):
-    def __init__(self):
-        super().__init__()
-
-        self.load_config('config.yaml', 'kyutaipocket')
-        self.device, self.dtype = resolve_run("kyutaipocket", self.config)
-        self.initialize_model()
-
-    def initialize_model(self):
-        try:
-            from pocket_tts import TTSModel
-
-            language = self.config.get('language', 'english')
-            voice = self.config.get('voice', 'alba')
-            temp = self.config.get('temp', 0.7)
-
-            precision = str(self.dtype).replace('torch.', '')
-            my_cprint(f"Loading Kyutai Pocket TTS model (language={language}, {self.device}, {precision})...", "yellow")
-
-            self.tts_model = TTSModel.load_model(
-                language=language,
-                temp=temp,
-            )
-            self.sample_rate = self.tts_model.sample_rate
-
-            my_cprint(f"Loading voice: {voice}", "yellow")
-            self.voice_state = self.tts_model.get_state_for_audio_prompt(voice)
-            if self.device == "cuda":
-                self._move_to_gpu()
-
-            my_cprint(f"Kyutai Pocket model loaded successfully! (voice: {voice})", "green")
-
-        except Exception as e:
-            my_cprint(f"Error initializing Kyutai Pocket model: {str(e)}", "red")
-            raise
-
-    def _move_to_gpu(self):
-        move_modules([self.tts_model], self.device, self.dtype)
-        self.tts_model.flow_lm.dtype = self.dtype
-        self.voice_state = {
-            name: {
-                key: value.to(device=self.device, dtype=self.dtype if value.is_floating_point() else None)
-                for key, value in state.items()
-            }
-            for name, state in self.voice_state.items()
-        }
-        if half_precision(self.device, self.dtype):
-            _run_pocket_threads_under_autocast(self.dtype)
-
-    # Note: do NOT wrap these in @torch.inference_mode(). Pocket-TTS mutates the
-    # pre-computed voice_state in place on every generate_audio call, and tensors
-    # created outside inference_mode cannot be inplace-modified inside it.
-    # The library handles its own @torch.no_grad internally.
-    def generate_speech_for_sentence(self, sentence):
-        try:
-            with autocast_for(self.device, self.dtype):
-                audio = self.tts_model.generate_audio(self.voice_state, sentence)
-            if isinstance(audio, torch.Tensor):
-                audio_np = audio.float().cpu().numpy()
-            else:
-                audio_np = np.array(audio)
-            if audio_np.ndim > 1:
-                audio_np = audio_np.squeeze()
-            return audio_np
-        except Exception as e:
-            print(f"Pocket-TTS generation failed: {e}")
-            return None
-
-    def process_text_to_audio(self, sentences):
-        for sentence in tqdm(sentences, desc="Processing Sentences"):
-            if not sentence.strip() or self.stop_event.is_set():
-                continue
-
-            try:
-                audio = self.generate_speech_for_sentence(sentence.strip())
-                if audio is not None and len(audio) > 0:
-                    self.audio_queue.put((audio, self.sample_rate))
-                else:
-                    print("Failed to generate audio for sentence")
-            except Exception as e:
-                print(f"Error processing sentence: {str(e)}")
-                continue
-
-        self.audio_queue.put(None)
-
-
 class KokoroAudio:
     MODEL_DIR = PROJECT_ROOT / "Models" / "tts" / "ctranslate2-4you--Kokoro-82M-light"
 
@@ -814,8 +708,6 @@ def run_tts(config_path, input_text_file):
         audio_class = GoogleTTSAudio()
     elif tts_model == 'kyutai':
         audio_class = KyutaiAudio()
-    elif tts_model == 'kyutaipocket':
-        audio_class = KyutaiPocketAudio()
     elif tts_model == 'kokoro':
         audio_class = KokoroAudio(config_path)
     else:

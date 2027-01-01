@@ -41,7 +41,7 @@ newer; with an older driver the program runs in CPU-only mode until you update i
 GPU, run "python setup_windows.py --force-cpu" instead. In CPU-only mode the program hides models that are too large or too slow to
 run on a CPU. You can still use the local chat models LiquidAI .35b, .7b, and 1.2b, Qwen 3 0.6b, 1.7b, and 4b, Granite 3b, and
 Gemma 3 4b; the Liquid-VL 480M vision model; every embedding model except the 4B and 8B versions of Qwen3-Embedding and
-Octen-Embedding and the 4B version of F2LLM; all float32 whisper models; and the Kokoro, Kyutai Pocket, and Google TTS
+Octen-Embedding and the 4B version of F2LLM; all float32 whisper models; and the Kokoro and Google TTS
 text to speech backends. The
 Half precision switch in the Settings Tab is greyed out because half precision only helps on a GPU. Everything runs more
 slowly than on a GPU, so smaller models
@@ -463,10 +463,10 @@ voice format.  This program allows you to use TTS models to speak the response t
 
 ### What text to speech models are availble in this program to use?
 You choose a text-to-speech (TTS) backend within the Settings Tab. The current options are WhisperSpeech, ChatTTS,
-Google TTS, Kokoro, Kyutai, and Kyutai Pocket. WhisperSpeech is GPU-only, produces very
+Google TTS, Kokoro, and Kyutai. WhisperSpeech is GPU-only, produces very
 high quality speech, and lets you choose its S2A and T2S models and a speaker.
-ChatTTS and Kyutai also require a GPU. Kokoro and Kyutai Pocket can run on a CPU or a GPU, and both let you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
-and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro, Kyutai Pocket, and Google TTS.
+ChatTTS and Kyutai also require a GPU. Kokoro can run on a CPU or a GPU and lets you choose a voice. Google TTS is the lightest option but is not local -- it connects to a free online Google service
+and therefore requires an Internet connection. In CPU-only mode the list shows only Kokoro and Google TTS.
 Whichever backend you select is used by the 'Speak' button on each answer in the Query Database Tab.
 
 Kokoro works right after installation. The other backends need extra packages that are not installed until you use them: the
@@ -507,17 +507,14 @@ it is a good choice on machines without a capable GPU, as long as you are comfor
 service. It provides a generous free tier suitable for typical personal use.
 
 ### What is the Kyutai text to speech?
-Kyutai is a newer family of text-to-speech models offered in two forms. 'Kyutai' is the full version, requires a GPU, and lets you choose
+Kyutai is a newer family of text-to-speech models. It requires a GPU and lets you choose
 between a 1.6B model (English and French, roughly 4.2 GB of VRAM) and a smaller 0.75B model (English, roughly 2 GB of VRAM), along
-with a selection of expressive named voices such as 'Happy Male,' 'Fast Female,' and 'Enunciated Female.' 'Kyutai Pocket' is
-a lightweight version that runs on either a CPU or a GPU and offers its own set of named voices (such as 'alba' and 'anna').
-Choose Kyutai for the highest quality if you have the VRAM, or Kyutai Pocket for quick, local speech with or without a GPU.
+with a selection of expressive named voices such as 'Happy Male,' 'Fast Female,' and 'Enunciated Female.'
 
 ### Which text to speech backend or models should I use
 It is recommended to experiment with each backend to find the voice you like. In general, WhisperSpeech produces the
 highest quality results but requires a GPU, as does ChatTTS. Kokoro is fast and natural sounding on either a CPU or a GPU, which
-makes it a good default, and Kyutai Pocket is also a strong option that runs on either, making it a good choice if you
-do not have a powerful GPU. Kyutai offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
+makes it a good default, especially if you do not have a powerful GPU. Kyutai offers expressive named voices if you have the VRAM for it. Google TTS is comparable in
 quality but requires an Internet connection because it uses an online service rather than running locally.
 
 ### Can I back up or restore my databases and are they backed up automatically

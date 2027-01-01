@@ -22,12 +22,6 @@ DEFAULT_VISION_MODEL = "Liquid-VL - 480M"
 WHISPER_SPEECH_SPEAKERS = ["default", "classic", "voice_b"]
 WHISPER_SPEECH_VOICE_CLONING_LABEL = "Voice Cloning (Coming Soon)"
 
-KYUTAI_POCKET_VOICES = [
-    "alba", "anna", "azelma", "bill_boerst", "caro_davy", "charles", "cosette",
-    "eponine", "eve", "fantine", "george", "jane", "javert", "jean", "marius",
-    "mary", "michael", "paul", "peter_yearsley", "stuart_bell", "vera",
-]
-
 KYUTAI_MODELS = {
     "1.6B (English and French)": ("kyutai/tts-1.6b-en_fr", 32),
     "0.75B (English)": ("kyutai/tts-0.75b-en-public", 16),
@@ -75,12 +69,6 @@ TTS_SPECS = {
             "voice": {"label": "Voice", "options": list(KOKORO_VOICES), "default": "bm_george"},
         },
     },
-    "kyutaipocket": {
-        "label": "Kyutai Pocket",
-        "extras": {
-            "voice": {"label": "Voice", "options": KYUTAI_POCKET_VOICES, "default": "alba"},
-        },
-    },
     "kyutai": {
         "label": "Kyutai",
         "extras": {
@@ -95,7 +83,6 @@ TTS_CARDS = {
     "chattts": {"name": "ChatTTS", "repo": "2Noise/ChatTTS"},
     "googletts": {"name": "Google TTS"},
     "kokoro": {"name": "Kokoro", "repo": "ctranslate2-4you/Kokoro-82M-light"},
-    "kyutaipocket": {"name": "Kyutai Pocket", "repo": "kyutai/pocket-tts"},
 }
 
 HELP = {
@@ -236,7 +223,6 @@ def _run_choices(backend, section):
 
 def tts_values(cfg):
     tts_cfg = cfg.get("tts") or {}
-    pocket_cfg = cfg.get("kyutaipocket") or {}
     kokoro_cfg = cfg.get("kokoro") or {}
     kyutai_cfg = cfg.get("kyutai") or {}
     spec = {key: value["extras"] for key, value in TTS_SPECS.items()}
@@ -252,10 +238,6 @@ def tts_values(cfg):
         "kokoro": {
             "voice": _pick(kokoro_cfg.get("voice", "bm_george"), KOKORO_VOICES, "bm_george"),
             **_run_choices("kokoro", kokoro_cfg),
-        },
-        "kyutaipocket": {
-            "voice": _pick(pocket_cfg.get("voice", "alba"), KYUTAI_POCKET_VOICES, "alba"),
-            **_run_choices("kyutaipocket", pocket_cfg),
         },
         "kyutai": {
             "model": _kyutai_model(kyutai_cfg),
@@ -273,12 +255,6 @@ def apply_tts(cfg, backend, values):
         tts_cfg["t2s"] = WHISPER_SPEECH_MODELS["t2s"][values["t2s"]][0]
         if values["speaker"] in WHISPER_SPEECH_SPEAKERS:
             tts_cfg["speaker"] = values["speaker"]
-    elif backend == "kyutaipocket":
-        pocket = _section(cfg, "kyutaipocket")
-        pocket["language"] = "english"
-        pocket["voice"] = values["voice"]
-        pocket.pop("quantize", None)
-        pocket["temp"] = 0.7
     elif backend == "kokoro":
         kokoro = _section(cfg, "kokoro")
         kokoro["voice"] = values["voice"]
@@ -293,7 +269,7 @@ def apply_tts(cfg, backend, values):
         kyutai["voice_display_name"] = values["voice"]
         kyutai["temp"] = 0.6
         kyutai["cfg_coef"] = 2.0
-    if backend in ("chattts", "kokoro", "kyutaipocket", "kyutai"):
+    if backend in ("chattts", "kokoro", "kyutai"):
         section = _section(cfg, backend)
         for name in ("device", "precision"):
             if values.get(name):

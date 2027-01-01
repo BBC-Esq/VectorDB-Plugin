@@ -362,30 +362,26 @@ class TestTtsRunSettings:
 
     def test_defaults_on_a_gpu(self, gpu):
         assert self.run("kokoro") == ("cpu", "float32")
-        assert self.run("kyutaipocket") == ("cuda", "bfloat16")
         for backend in ("kyutai", "chattts"):
             assert self.run(backend) == ("cuda", "bfloat16")
         assert self.run("whisperspeech") == ("cuda", "float16")
         assert self.run("googletts") == (None, None)
 
     def test_half_precision_falls_back_to_float16(self, older_gpu):
-        assert self.run("kyutaipocket") == ("cuda", "float16")
+        assert self.run("kyutai") == ("cuda", "float16")
         assert self.run("kokoro", device="cuda") == ("cuda", "float16")
         assert self.run("chattts", precision="float32") == ("cuda", "float32")
 
     def test_saved_choices_are_used_when_valid(self, gpu):
         assert self.run("kokoro", device="cuda", precision="float32") == ("cuda", "float32")
-        assert self.run("kyutaipocket", device="cpu", precision="half") == ("cpu", "float32")
         assert self.run("kyutai", precision="float32") == ("cuda", "bfloat16")
-        assert self.run("kyutaipocket", precision="float32") == ("cuda", "bfloat16")
         assert self.run("whisperspeech", precision="float32") == ("cuda", "float16")
         assert self.run("kokoro", device="tpu", precision="int8") == ("cpu", "float32")
         assert utilities.tts_run_settings("kokoro", {"device": "cpu", "precision": "float32"})["precision"] == "float32"
 
     def test_a_cpu_only_computer(self, cpu_only):
         assert self.run("kokoro", device="cuda", precision="half") == ("cpu", "float32")
-        assert self.run("kyutaipocket") == ("cpu", "float32")
-        assert utilities.tts_run_settings("kyutaipocket")["devices"] == ["cpu"]
+        assert utilities.tts_run_settings("kokoro")["devices"] == ["cpu"]
         for backend in ("kyutai", "chattts", "whisperspeech"):
             assert self.run(backend) == (None, None)
 

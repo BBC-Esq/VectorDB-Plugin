@@ -808,10 +808,6 @@ BACKEND_DEPENDENCIES = {
         "moshi": "0.2.13",
         "sphn": "0.2.1",
     },
-    "kyutaipocket": {
-        "pocket_tts": "2.0.0",
-        "beartype": "0.22.9",
-    },
     "whisperspeech": {
         "whisperspeech2": ">=1.0.0,<2",
         "fastcore": "1.13.2",
@@ -839,7 +835,6 @@ BACKEND_DEPENDENCIES = {
 TTS_BACKENDS = {
     "googletts": {"requires_cuda": False},
     "kokoro": {"requires_cuda": False, "devices": ["cpu", "cuda"], "default_device": "cpu", "precisions": ["half", "float32"]},
-    "kyutaipocket": {"requires_cuda": False, "devices": ["cpu", "cuda"], "default_device": "cuda", "precisions": ["half"]},
     "chattts": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["half", "float32"]},
     "whisperspeech": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["float16"]},
     "kyutai": {"requires_cuda": True, "devices": ["cuda"], "precisions": ["half"]},
@@ -1637,14 +1632,6 @@ TTS_BENCHMARKS = {
             "cuda-bfloat16": {"speed": 38.21, "chars_per_second": 664.8, "first_audio": 0.12, "memory_mb": 876},
             "cuda-float16": {"speed": 35.08, "chars_per_second": 611.3, "first_audio": 0.16, "memory_mb": 886},
             "cuda-float32": {"speed": 38.62, "chars_per_second": 673.1, "first_audio": 0.12, "memory_mb": 1208},
-        },
-    },
-    "kyutaipocket": {
-        "": {
-            "cpu-float32": {"speed": 3.16, "chars_per_second": 60.5, "first_audio": 1.66, "memory_mb": 554},
-            "cuda-bfloat16": {"speed": 8.94, "chars_per_second": 171.0, "first_audio": 0.55, "memory_mb": 729},
-            "cuda-float16": {"speed": 8.94, "chars_per_second": 166.9, "first_audio": 0.55, "memory_mb": 718},
-            "cuda-float32": {"speed": 9.91, "chars_per_second": 186.1, "first_audio": 0.52, "memory_mb": 966},
         },
     },
     "kyutai": {
